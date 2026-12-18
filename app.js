@@ -13,7 +13,7 @@ const REGIONS = [
     id: 'dolomiten',
     name: 'Dolomiten',
     bounds: [10.7, 46.1, 12.7, 46.9],
-    files: { osm: 'dolomiten.pmtiles', contours: 'dolomiten-hoehenlinien.pmtiles', dem: 'dolomiten-dem.pmtiles' }
+    files: { osm: 'dolomiten.pmtiles', contours: 'dolomiten-hoehenlinien.pmtiles', dem: 'dolomiten-dem.pmtiles', routes: 'dolomiten-routen.pmtiles' }
   }
 ];
 
@@ -102,9 +102,33 @@ $('btn-layer').addEventListener('click', () => {
   map.setStyle(STYLES[styleIndex].style);
   map.once('styledata', drawAccuracy);
   showStatus(STYLES[styleIndex].name);
-  $('btn-legend').hidden = !STYLES[styleIndex].own;
+  updateOwnButtons();
+  map.once('styledata', applyRoutes);
 });
-$('btn-legend').hidden = !STYLES[styleIndex].own;
+
+// ---------- Wegnummern der Wanderrouten (zuschaltbar) ----------
+let showRoutes = loadSaved('showRoutes', false);
+function applyRoutes() {
+  for (const id of ['route-line', 'route-ref']) {
+    if (map.getLayer(id)) map.setLayoutProperty(id, 'visibility', showRoutes ? 'visible' : 'none');
+  }
+  $('btn-routes').classList.toggle('active', showRoutes);
+  $('btn-routes').setAttribute('aria-pressed', String(showRoutes));
+}
+$('btn-routes').addEventListener('click', () => {
+  showRoutes = !showRoutes;
+  save('showRoutes', showRoutes);
+  applyRoutes();
+  showStatus(showRoutes ? 'Wegnummern eingeblendet' : 'Wegnummern ausgeblendet');
+  if (showRoutes && map.getZoom() < 11.5) showStatus('Wegnummern eingeblendet – zum Sehen etwas hineinzoomen', 4000);
+});
+map.on('load', applyRoutes);
+
+function updateOwnButtons() {
+  $('btn-legend').hidden = !STYLES[styleIndex].own;
+  $('btn-routes').hidden = !STYLES[styleIndex].own;
+}
+updateOwnButtons();
 
 // ---------- Legende ----------
 function buildLegend() {

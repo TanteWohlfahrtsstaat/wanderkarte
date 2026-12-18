@@ -1,0 +1,28 @@
+# Planetiler-Schema für die Nummern der Wanderrouten (eigene Datei, als Ebene zuschaltbar).
+schema_name: Wanderrouten
+schema_description: Wegnummern der markierten Wanderrouten aus OpenStreetMap
+attribution: <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap-Mitwirkende</a>
+is_overlay: true
+args:
+  routes_path: data/routen.geojson
+sources:
+  routes:
+    type: geojson
+    local_path: '${ args.routes_path }'
+layers:
+- id: routes
+  features:
+  - source: routes
+    geometry: line
+    min_zoom: 11
+    attributes:
+    - key: refs
+      tag_value: refs
+    - key: rank
+      tag_value: rank
+      type: integer
+  tile_post_process:
+    merge_line_strings:
+      min_length: 0
+      tolerance: 0.5
+      buffer: 4

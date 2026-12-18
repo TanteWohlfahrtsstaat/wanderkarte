@@ -35,6 +35,7 @@ function wanderStil(region) {
     sources: {
       osm: { type: 'vector', url: src(region.files.osm), attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' },
       contours: { type: 'vector', url: src(region.files.contours) },
+      routes: { type: 'vector', url: src(region.files.routes) },
       dem: { type: 'raster-dem', url: src(region.files.dem), encoding: 'terrarium', tileSize: 256, attribution: 'Höhen © Copernicus DEM' }
     },
     layers: [
@@ -88,6 +89,12 @@ function wanderStil(region) {
       { id: 'rail', type: 'line', source: 'osm', 'source-layer': 'roads', filter: ['==', ['get', 'class'], 'rail'],
         paint: { 'line-color': '#55504a', 'line-width': 1.5, 'line-dasharray': [4, 2] } },
 
+      // Wanderrouten (zuschaltbar): dezente Hervorhebung unter den Wegen
+      { id: 'route-line', type: 'line', source: 'routes', 'source-layer': 'routes',
+        layout: { visibility: 'none', 'line-join': 'round', 'line-cap': 'round' },
+        paint: { 'line-color': '#ff8a3d', 'line-opacity': 0.35,
+          'line-width': ['interpolate', ['linear'], ['zoom'], 11, 4, 16, 10] } },
+
       // Wanderwege: weißer Rand, Farbe nach SAC, gestrichelt wenn Spur schlecht sichtbar
       { id: 'path-casing', type: 'line', source: 'osm', 'source-layer': 'paths',
         filter: ['!=', ['get', 'class'], 'track'],
@@ -116,6 +123,15 @@ function wanderStil(region) {
         layout: { 'symbol-placement': 'line', 'text-field': ['coalesce', ['get', 'ref'], ['get', 'name']],
           'text-font': FONT, 'text-size': 11, 'symbol-spacing': 300 },
         paint: { 'text-color': '#3d3a33', 'text-halo-color': '#ffffff', 'text-halo-width': 1.5 } },
+
+      // Wegnummern der Wanderrouten (zuschaltbar), als rot-weiße Schilder
+      { id: 'route-ref', type: 'symbol', source: 'routes', 'source-layer': 'routes', minzoom: 11.5,
+        layout: { visibility: 'none', 'symbol-placement': 'line', 'symbol-spacing': ['interpolate', ['linear'], ['zoom'], 12, 180, 16, 320],
+          'text-field': ['get', 'refs'], 'text-font': FONT_B, 'text-size': ['interpolate', ['linear'], ['zoom'], 12, 10, 16, 12],
+          'text-rotation-alignment': 'viewport', 'text-keep-upright': true,
+          'icon-image': 'ic-shield', 'icon-text-fit': 'both', 'icon-text-fit-padding': [2, 4, 2, 4],
+          'icon-rotation-alignment': 'viewport', 'symbol-sort-key': ['-', 10, ['get', 'rank']] },
+        paint: { 'text-color': '#b3261e' } },
 
       // Seilbahnen und Lifte
       { id: 'aerialway', type: 'line', source: 'osm', 'source-layer': 'aerialways',
@@ -165,6 +181,14 @@ function addWanderIcons(map) {
     g.fillStyle = fill;
     g.beginPath(); g.arc(32, 32, 25, 0, 7); g.fill();
   };
+  // Schild für Wegnummern: weiß mit rotem Rand, dehnbar für längere Nummern
+  if (!map.hasImage('ic-shield')) {
+    const c = document.createElement('canvas'); c.width = 32; c.height = 24;
+    const g = c.getContext('2d');
+    g.fillStyle = '#b3261e'; g.beginPath(); g.roundRect(0, 0, 32, 24, 5); g.fill();
+    g.fillStyle = '#ffffff'; g.beginPath(); g.roundRect(2.5, 2.5, 27, 19, 3); g.fill();
+    map.addImage('ic-shield', g.getImageData(0, 0, 32, 24), { pixelRatio: 2, stretchX: [[8, 24]], stretchY: [[8, 16]], content: [4, 4, 28, 20] });
+  }
   draw('ic-peak', (g) => { g.fillStyle = '#4a3b2a'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.moveTo(32, 10); g.lineTo(56, 52); g.lineTo(8, 52); g.closePath(); g.stroke(); g.fill(); });
   draw('ic-saddle', (g) => { g.strokeStyle = '#4a3b2a'; g.lineWidth = 8; g.beginPath(); g.moveTo(10, 20); g.quadraticCurveTo(32, 50, 54, 20); g.stroke(); });
   const hut = (fill) => (g) => { badge(g, fill); g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 14); g.lineTo(50, 32); g.lineTo(45, 32); g.lineTo(45, 48); g.lineTo(19, 48); g.lineTo(19, 32); g.lineTo(14, 32); g.closePath(); g.fill(); };

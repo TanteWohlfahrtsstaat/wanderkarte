@@ -8,7 +8,7 @@ Live: https://tantewohlfahrtsstaat.github.io/wanderkarte/
 - Meilenstein 1: Karte, eigener Standort, installierbare App
 - Meilenstein 2: eigene Wanderkarte Dolomiten mit Wegen nach SAC-Skala (T1–T6), Klettersteigen,
   Wegspur-Sichtbarkeit, Höhenlinien, Schummerung, Hütten, Wasser, Liften und Haltestellen.
-  Antippen zeigt Details. Weitere Kartenstile: OpenTopoMap mit und ohne Wanderrouten.
+  Antippen zeigt Details. Wegnummern der markierten Wanderrouten als zuschaltbare Ebene. Weitere Kartenstile: OpenTopoMap mit und ohne Wanderrouten.
 
 ## Aufbau
 - `index.html`, `app.js`, `style.css`: die App (kein Build-Schritt)

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Baut die Kartendateien einer Region für die Wanderkarte.
-# Benötigt: osmium, GDAL (gdalwarp, gdal_contour), Java 25+, planetiler.jar, Python 3 mit numpy, pillow, pmtiles.
+# Benötigt: osmium, pyosmium, GDAL (gdalwarp, gdal_contour), Java 25+, planetiler.jar, Python 3 mit numpy, pillow, pmtiles.
 #
 # Beispiel Dolomiten:
 #   tools/build-region.sh dolomiten 10.7,46.1,12.7,46.9 \
@@ -47,4 +47,8 @@ $JAVA -Xmx8g -jar "$PLANETILER" "$(dirname "$0")/wanderkarte.yml" --osm_path="$W
   --output="$OUT/$NAME.pmtiles" --force --minzoom=7 --maxzoom=14 --bounds="$BBOX" --tmpdir="$W/tmp"
 $JAVA -Xmx8g -jar "$PLANETILER" "$(dirname "$0")/hoehenlinien.yml" --contours_path="$W/contours.gpkg" \
   --output="$OUT/$NAME-hoehenlinien.pmtiles" --force --minzoom=10 --maxzoom=14 --bounds="$BBOX" --tmpdir="$W/tmp"
+# 6. Wegnummern der Wanderrouten (zuschaltbare Ebene)
+python3 "$(dirname "$0")/wanderrouten.py" "$W/region.osm.pbf" "$W/routen.geojson"
+$JAVA -Xmx8g -jar "$PLANETILER" "$(dirname "$0")/routen.yml" --routes_path="$W/routen.geojson" \
+  --output="$OUT/$NAME-routen.pmtiles" --force --minzoom=11 --maxzoom=14 --bounds="$BBOX" --tmpdir="$W/tmp"
 ls -la "$OUT"/"$NAME"*.pmtiles
