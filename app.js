@@ -174,9 +174,37 @@ function describe(f) {
     rows.push(`<span class="sw" style="background:${p.via_ferrata || p.class === 'via_ferrata' ? VIA_FERRATA_COLOR : SAC[p.sac || 0].color}"></span>` +
       (p.via_ferrata || p.class === 'via_ferrata' ? `Klettersteig${p.vf_scale ? ' Grad ' + esc(p.vf_scale) : ''}` : (p.sac ? SAC[p.sac].name : 'Schwierigkeit nicht erfasst')));
     if (p.visibility) rows.push(`Wegspur: ${VIS_NAMES[p.visibility] || esc(p.visibility)}`);
-    rows.push(PATH_NAMES[p.class] || '');
+    if (title !== PATH_NAMES[p.class]) rows.push(PATH_NAMES[p.class] || '');
   }
   return `<strong>${esc(title)}</strong>` + rows.filter(Boolean).map((r) => `<div>${r}</div>`).join('');
+}
+
+// Maus über Wegen (Mac/PC): Kurzinfo wie in der Legende. Auf dem iPhone gibt es kein Hover, dort gilt Antippen.
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'hover-tip', offset: 14, maxWidth: '260px' });
+  const hoverLayers = ['via-ferrata', 'path', 'track', 'route-ref', 'pois', 'peaks', 'aerialway'];
+  let last = '';
+  map.on('mousemove', (e) => {
+    const pad = 6;
+    const box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
+    const hits = map.queryRenderedFeatures(box, { layers: hoverLayers.filter((l) => map.getLayer(l)) });
+    if (!hits.length) {
+      map.getCanvas().style.cursor = '';
+      if (last) { tip.remove(); last = ''; }
+      return;
+    }
+    hits.sort((a, b) => hoverLayers.indexOf(a.layer.id) - hoverLayers.indexOf(b.layer.id));
+    // Wegnummer-Schild: zeigt die Nummern, sonst den Weg selbst beschreiben
+    const f = hits[0];
+    const html = f.layer.id === 'route-ref'
+      ? `<strong>Wanderroute ${esc(f.properties.refs)}</strong>`
+      : describe(f);
+    map.getCanvas().style.cursor = 'pointer';
+    tip.setLngLat(e.lngLat);
+    if (html !== last) { tip.setHTML(html); last = html; }
+    if (!tip.isOpen()) tip.addTo(map);
+  });
+  map.getCanvas().addEventListener('mouseleave', () => { tip.remove(); last = ''; });
 }
 
 map.on('click', (e) => {
