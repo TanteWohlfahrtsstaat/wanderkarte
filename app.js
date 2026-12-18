@@ -1,4 +1,4 @@
-// Wanderkarte – Meilenstein 1: Karte, eigener Standort, Home-Bildschirm.
+// Wanderkarte – Karte, eigener Standort, eigene Wanderkarte mit SAC-Skala.
 'use strict';
 
 // Startansicht: Dolomiten (Sella / Gröden)
@@ -7,9 +7,23 @@ const START = { center: [11.80, 46.53], zoom: 11 };
 const TOPO_ATTR = 'Karte: © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA), Daten: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, SRTM';
 const TRAILS_ATTR = 'Wanderwege: © <a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a> (CC-BY-SA)';
 
+// Regionen mit eigener Wanderkarte. Dateien liegen im Ordner data/ (gebaut mit tools/build-region.sh).
+const REGIONS = [
+  {
+    id: 'dolomiten',
+    name: 'Dolomiten',
+    bounds: [10.7, 46.1, 12.7, 46.9],
+    files: { osm: 'dolomiten.pmtiles', contours: 'dolomiten-hoehenlinien.pmtiles', dem: 'dolomiten-dem.pmtiles' }
+  }
+];
+
+// PMTiles: Kartendateien, die der Browser stückweise per Range-Request liest.
+const pmtilesProtocol = new pmtiles.Protocol();
+maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
+
 // Kartenstile, die man mit dem Ebenen-Knopf durchschaltet.
-// Ab Meilenstein 2 kommt hier unsere eigene Wanderkarte mit SAC-Farben dazu.
 const STYLES = [
+  { name: 'Wanderkarte Dolomiten (SAC-Skala)', style: wanderStil(REGIONS[0]), own: true },
   {
     name: 'Topokarte mit Wanderrouten',
     style: rasterStyle([
@@ -54,7 +68,12 @@ function save(key, value) {
 
 // ---------- Karte ----------
 let styleIndex = loadSaved('styleIndex', 0) % STYLES.length;
-const lastView = loadSaved('view', START);
+// Ansicht aus der Adresse (#zoom/breite/länge), sonst zuletzt gesehen, sonst Start
+function viewFromHash() {
+  const m = location.hash.match(/^#([\d.]+)\/([\d.-]+)\/([\d.-]+)$/);
+  return m ? { zoom: +m[1], center: [+m[3], +m[2]] } : null;
+}
+const lastView = viewFromHash() || loadSaved('view', START);
 
 const map = new maplibregl.Map({
   container: 'map',
@@ -67,6 +86,11 @@ const map = new maplibregl.Map({
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
 map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-left');
 
+// Symbole (Hütten, Wasser, ...) werden bei Bedarf gezeichnet, auch nach einem Stilwechsel.
+map.on('styleimagemissing', (e) => {
+  if (e.id.startsWith('ic-')) addWanderIcons(map);
+});
+
 map.on('moveend', () => {
   const c = map.getCenter();
   save('view', { center: [c.lng, c.lat], zoom: map.getZoom() });
@@ -78,6 +102,78 @@ $('btn-layer').addEventListener('click', () => {
   map.setStyle(STYLES[styleIndex].style);
   map.once('styledata', drawAccuracy);
   showStatus(STYLES[styleIndex].name);
+  $('btn-legend').hidden = !STYLES[styleIndex].own;
+});
+$('btn-legend').hidden = !STYLES[styleIndex].own;
+
+// ---------- Legende ----------
+function buildLegend() {
+  const rows = [1, 2, 3, 4, 5, 6, 0].map((k) =>
+    `<li><span class="sw" style="background:${SAC[k].color}"></span>${SAC[k].name}</li>`).join('');
+  $('legend-body').innerHTML = `
+    <h2>Wege nach SAC-Skala</h2>
+    <ul>${rows}
+      <li><span class="sw" style="background:${VIA_FERRATA_COLOR}"></span>Klettersteig</li>
+      <li><span class="sw dash"></span>gestrichelt: Spur schlecht sichtbar</li>
+      <li><span class="sw track"></span>Fahrweg / Forstweg</li>
+    </ul>
+    <p class="hint">Tippe auf einen Weg, eine Hütte oder einen Gipfel für Details.</p>`;
+}
+buildLegend();
+$('btn-legend').addEventListener('click', () => { $('legend').hidden = !$('legend').hidden; });
+$('legend-close').addEventListener('click', () => { $('legend').hidden = true; });
+
+// ---------- Details beim Antippen ----------
+const POI_NAMES = { hut: 'Hütte', bivouac: 'Biwak / Selbstversorgerhütte', shelter: 'Unterstand', water: 'Trinkwasser',
+  spring: 'Quelle', lift_station: 'Liftstation', train: 'Bahnhof', bus: 'Haltestelle' };
+const PATH_NAMES = { path: 'Pfad', footway: 'Fußweg', track: 'Fahrweg', steps: 'Treppe', bridleway: 'Reitweg',
+  pedestrian: 'Fußgängerzone', via_ferrata: 'Klettersteig' };
+const VIS_NAMES = { excellent: 'sehr gut', good: 'gut', intermediate: 'mittel', bad: 'schlecht', horrible: 'sehr schlecht', no: 'keine Spur' };
+const LIFT_NAMES = { cable_car: 'Seilbahn', gondola: 'Gondelbahn', mixed_lift: 'Kombibahn', chair_lift: 'Sessellift',
+  drag_lift: 'Schlepplift', 't-bar': 'Schlepplift', 'j-bar': 'Schlepplift', platter: 'Tellerlift' };
+
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const popup = new maplibregl.Popup({ closeButton: true, maxWidth: '280px', offset: 10 });
+
+function describe(f) {
+  const p = f.properties;
+  const layer = f.sourceLayer;
+  const rows = [];
+  let title = '';
+  if (layer === 'pois') {
+    title = p.name || POI_NAMES[p.class] || 'Ort';
+    rows.push(POI_NAMES[p.class] || '');
+    if (p.ele) rows.push(`${p.ele} m`);
+    if (p.opening_hours) rows.push(`Geöffnet: ${esc(p.opening_hours)}`);
+    if (p.drinkable === 'no') rows.push('Kein Trinkwasser');
+    if (p.phone) rows.push(`Tel. ${esc(p.phone)}`);
+    if (p.website && /^https?:\/\//.test(p.website)) rows.push(`<a href="${esc(p.website)}" target="_blank" rel="noopener">Webseite</a>`);
+  } else if (layer === 'peaks') {
+    title = p.name || (p.class === 'saddle' ? 'Pass / Sattel' : 'Gipfel');
+    if (p.ele) rows.push(`${p.ele} m`);
+  } else if (layer === 'aerialways') {
+    title = p.name || LIFT_NAMES[p.class] || 'Lift';
+    rows.push(LIFT_NAMES[p.class] || '');
+  } else if (layer === 'paths') {
+    title = p.name || p.ref || PATH_NAMES[p.class] || 'Weg';
+    if (p.ref && p.name) rows.push(`Nr. ${esc(p.ref)}`);
+    rows.push(`<span class="sw" style="background:${p.via_ferrata || p.class === 'via_ferrata' ? VIA_FERRATA_COLOR : SAC[p.sac || 0].color}"></span>` +
+      (p.via_ferrata || p.class === 'via_ferrata' ? `Klettersteig${p.vf_scale ? ' Grad ' + esc(p.vf_scale) : ''}` : (p.sac ? SAC[p.sac].name : 'Schwierigkeit nicht erfasst')));
+    if (p.visibility) rows.push(`Wegspur: ${VIS_NAMES[p.visibility] || esc(p.visibility)}`);
+    rows.push(PATH_NAMES[p.class] || '');
+  }
+  return `<strong>${esc(title)}</strong>` + rows.filter(Boolean).map((r) => `<div>${r}</div>`).join('');
+}
+
+map.on('click', (e) => {
+  if (!STYLES[styleIndex].own) return;
+  const pad = 12;
+  const box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
+  const order = ['pois', 'peaks', 'aerialway', 'via-ferrata', 'path', 'track'];
+  const hits = map.queryRenderedFeatures(box, { layers: order.filter((l) => map.getLayer(l)) });
+  if (!hits.length) { popup.remove(); return; }
+  hits.sort((a, b) => order.indexOf(a.layer.id) - order.indexOf(b.layer.id));
+  popup.setLngLat(e.lngLat).setHTML(describe(hits[0])).addTo(map);
 });
 
 // ---------- Standort ----------

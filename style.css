@@ -84,3 +84,38 @@ html, body {
   :root { --bg: #1b221e; --ink: #e8efe9; }
   .ctl { color: #cfe6d7; }
 }
+
+/* Legende */
+#legend {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  width: min(300px, calc(100% - 100px));
+  max-height: 70vh;
+  overflow: auto;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 2px 14px rgb(0 0 0 / .3);
+  z-index: 4;
+}
+#legend[hidden] { display: none; }
+#legend h2 { font-size: 16px; margin: 0 0 8px; }
+#legend ul { list-style: none; margin: 0; padding: 0; }
+#legend li { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-size: 14px; }
+#legend .hint { font-size: 13px; opacity: .75; margin: 10px 0 0; }
+#legend-close {
+  position: absolute; top: 4px; right: 6px;
+  width: 44px; height: 44px; border: 0; background: none;
+  font-size: 26px; color: inherit; cursor: pointer;
+}
+.sw { display: inline-block; width: 26px; height: 5px; border-radius: 3px; flex: none; vertical-align: middle; margin-right: 6px; }
+#legend .sw { margin-right: 0; }
+.sw.dash { background: repeating-linear-gradient(90deg, #e03131 0 4px, transparent 4px 9px); }
+.sw.track { background: repeating-linear-gradient(90deg, #8c6d46 0 8px, transparent 8px 11px); }
+.ctl[hidden] { display: none; }
+
+/* Info-Fenster beim Antippen */
+.maplibregl-popup-content { font-size: 14px; line-height: 1.45; padding: 12px 34px 12px 14px; border-radius: 12px; color: #16211c; }
+.maplibregl-popup-content strong { display: block; font-size: 15px; margin-bottom: 2px; }
+.maplibregl-popup-close-button { font-size: 22px; width: 34px; height: 34px; }

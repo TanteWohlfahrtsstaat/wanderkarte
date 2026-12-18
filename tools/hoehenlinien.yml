@@ -1,0 +1,30 @@
+# Planetiler-Schema für Höhenlinien (eigene Datei, damit jede Kartendatei unter 100 MB bleibt).
+schema_name: Höhenlinien
+schema_description: Höhenlinien aus dem Copernicus-Höhenmodell (30 m)
+attribution: Höhen © Copernicus DEM GLO-30 (DLR/Airbus, ESA)
+is_overlay: true
+args:
+  contours_path: data/contours.gpkg
+sources:
+  contours:
+    type: geopackage
+    local_path: '${ args.contours_path }'
+    projection: EPSG:4326
+layers:
+- id: contours
+  features:
+  - source: contours
+    geometry: line
+    tolerance: 0.6
+    min_zoom:
+      default_value: 13
+      overrides:
+        10: "${ int(feature.tags.ele) % 200 == 0 }"
+        12: "${ int(feature.tags.ele) % 100 == 0 }"
+    attributes:
+    - key: ele
+      tag_value: ele
+      type: integer
+    - key: index
+      value: "${ int(feature.tags.ele) % 100 == 0 }"
+

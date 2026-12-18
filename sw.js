@@ -1,6 +1,6 @@
 // Service Worker: hält die App selbst offline verfügbar und merkt sich
 // zuletzt angesehene Kartenkacheln. Echte Offline-Regionen folgen in Meilenstein 6.
-const VERSION = 'v1';
+const VERSION = 'v2';
 const APP_CACHE = 'app-' + VERSION;
 const TILE_CACHE = 'tiles-v1';
 const TILE_LIMIT = 3000;
@@ -13,6 +13,8 @@ const APP_FILES = [
   'manifest.webmanifest',
   'vendor/maplibre-gl.js',
   'vendor/maplibre-gl.css',
+  'vendor/pmtiles.js',
+  'wanderstil.js',
   'icons/icon.svg',
   'icons/icon-180.png',
   'icons/icon-192.png',
@@ -34,6 +36,9 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
+
+  // Kartendateien werden stückweise gelesen (Range-Requests); die speichert später der Regionen-Download.
+  if (url.pathname.endsWith('.pmtiles')) return;
 
   // Eigene Dateien: zuerst Netz (damit Updates sofort ankommen), sonst Cache.
   if (url.origin === location.origin) {
