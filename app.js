@@ -59,7 +59,46 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true }
 });
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
-map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-left');
+// Drehen mit zwei Fingern (auch in 2D) und mit der Maus (rechte Taste)
+map.touchZoomRotate.enable();
+map.touchZoomRotate.enableRotation();
+map.dragRotate.enable();
+
+// Mac-Trackpad in Safari: Drehen und Zoomen kommen dort als "gesture"-Ereignisse,
+// die MapLibre nicht kennt. Auf dem iPhone (Finger auf dem Bildschirm) macht das MapLibre selbst.
+{
+  const el = map.getContainer();
+  let touches = 0, active = false, start = null, sawCtrlWheel = false;
+  el.addEventListener('touchstart', (e) => { touches = e.touches.length; }, { passive: true });
+  el.addEventListener('touchend', (e) => { touches = e.touches.length; }, { passive: true });
+  el.addEventListener('touchcancel', (e) => { touches = e.touches.length; }, { passive: true });
+  el.addEventListener('wheel', (e) => { if (active && e.ctrlKey) sawCtrlWheel = true; }, { capture: true, passive: true });
+  el.addEventListener('gesturestart', (e) => {
+    e.preventDefault();
+    if (touches > 0) return;
+    active = true; sawCtrlWheel = false;
+    start = { bearing: map.getBearing(), zoom: map.getZoom() };
+  });
+  el.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (!active) return;
+    const opts = { bearing: start.bearing - e.rotation };
+    if (!sawCtrlWheel) opts.zoom = start.zoom + Math.log2(e.scale);
+    map.jumpTo(opts);
+  });
+  el.addEventListener('gestureend', (e) => { e.preventDefault(); active = false; });
+}
+
+// Kompass: zeigt nach Norden, Antippen dreht die Karte zurück
+const needle = $('compass-needle');
+function updateCompass() {
+  const b = map.getBearing();
+  needle.style.transform = `rotate(${-b}deg)`;
+  $('btn-compass').classList.toggle('rotated', Math.abs(b) > 0.5);
+}
+map.on('rotate', updateCompass);
+map.on('load', updateCompass);
+$('btn-compass').addEventListener('click', () => map.easeTo({ bearing: 0, duration: 500 }));
 
 // Symbole (Hütten, Wasser, ...) werden bei Bedarf gezeichnet, auch nach einem Stilwechsel.
 map.on('styleimagemissing', (e) => {
@@ -201,9 +240,37 @@ function describe(f) {
     rows.push(`<span class="sw" style="background:${p.via_ferrata || p.class === 'via_ferrata' ? VIA_FERRATA_COLOR : SAC[p.sac || 0].color}"></span>` +
       (p.via_ferrata || p.class === 'via_ferrata' ? `Klettersteig${p.vf_scale ? ' Grad ' + esc(p.vf_scale) : ''}` : (p.sac ? SAC[p.sac].name : 'Schwierigkeit nicht erfasst')));
     if (p.visibility) rows.push(`Wegspur: ${VIS_NAMES[p.visibility] || esc(p.visibility)}`);
-    rows.push(PATH_NAMES[p.class] || '');
+    if (title !== PATH_NAMES[p.class]) rows.push(PATH_NAMES[p.class] || '');
   }
   return `<strong>${esc(title)}</strong>` + rows.filter(Boolean).map((r) => `<div>${r}</div>`).join('');
+}
+
+// Maus über Wegen (Mac/PC): Kurzinfo wie in der Legende. Auf dem iPhone gibt es kein Hover, dort gilt Antippen.
+if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const tip = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'hover-tip', offset: 14, maxWidth: '260px' });
+  const hoverLayers = ['via-ferrata', 'path', 'track', 'route-ref', 'pois', 'peaks', 'aerialway'];
+  let last = '';
+  map.on('mousemove', (e) => {
+    const pad = 6;
+    const box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
+    const hits = map.queryRenderedFeatures(box, { layers: hoverLayers.filter((l) => map.getLayer(l)) });
+    if (!hits.length) {
+      map.getCanvas().style.cursor = '';
+      if (last) { tip.remove(); last = ''; }
+      return;
+    }
+    hits.sort((a, b) => hoverLayers.indexOf(a.layer.id) - hoverLayers.indexOf(b.layer.id));
+    // Wegnummer-Schild: zeigt die Nummern, sonst den Weg selbst beschreiben
+    const f = hits[0];
+    const html = f.layer.id === 'route-ref'
+      ? `<strong>Wanderroute ${esc(f.properties.refs)}</strong>`
+      : describe(f);
+    map.getCanvas().style.cursor = 'pointer';
+    tip.setLngLat(e.lngLat);
+    if (html !== last) { tip.setHTML(html); last = html; }
+    if (!tip.isOpen()) tip.addTo(map);
+  });
+  map.getCanvas().addEventListener('mouseleave', () => { tip.remove(); last = ''; });
 }
 
 map.on('click', (e) => {

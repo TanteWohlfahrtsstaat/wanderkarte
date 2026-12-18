@@ -21,7 +21,21 @@ html, body {
 #map {
   position: fixed;
   inset: 0;
+  touch-action: none;
 }
+
+#btn-compass {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+#btn-compass svg { width: 30px; height: 30px; }
+#compass-needle { transform-origin: 12px 12px; transition: transform .1s linear; }
+#btn-compass:not(.rotated) { opacity: .8; }
 
 #controls {
   position: fixed;
@@ -155,3 +169,8 @@ button.design small { display: block; font-size: 12.5px; line-height: 1.35; opac
 .chips { display: grid; grid-template-columns: 1fr 1fr; width: 30px; height: 30px; border-radius: 8px; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgb(0 0 0 / .15); }
 .chips i { display: block; }
 @media (prefers-color-scheme: dark) { button.design.active { border-color: #8fd1ad; } }
+
+/* Kurzinfo beim Überfahren mit der Maus */
+.hover-tip { pointer-events: none; }
+.hover-tip .maplibregl-popup-content { padding: 8px 12px; font-size: 13px; box-shadow: 0 2px 10px rgb(0 0 0 / .25); }
+.hover-tip .maplibregl-popup-content strong { font-size: 14px; }
