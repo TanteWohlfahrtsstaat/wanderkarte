@@ -20,93 +20,39 @@ const NOTO = { regular: ['Noto Sans Regular'], bold: ['Noto Sans Bold'], italic:
 // ---------- Designs ----------
 // sac: Farben für [ohne Angabe, T1, T2, T3, T4, T5, T6]
 const THEMES = {
-  standard: {
-    name: 'Standard',
-    short: 'Die bisherige Wanderkarte',
-    group: 'bisher',
-    desc: 'Die bisherige Wanderkarte.',
-    swatch: ['#f3f0e6', '#c6ddb6', '#a57c52', '#e03131'],
-    font: NOTO,
-    bg: '#f3f0e6',
-    land: { forest: '#c6ddb6', scrub: '#d7e5c2', grass: '#e5edd3', rock: '#e2ddd5', scree: '#ebe6dc', glacier: '#eaf4fb', wetland: '#d9eae6', residential: '#e7e1d8', quarry: '#ddd6cc' },
-    glacierLine: '#7fb6dc',
-    hillshade: { exag: [0.5, 0.3], shadow: '#5c574d', highlight: '#ffffff', accent: '#5a5248' },
-    water: '#9fcbea', waterway: '#6faedb',
-    contour: '#a57c52', contourOpacity: [0.45, 0.75], contourWidth: [0.6, 1.1], contourLabel: '#8a6640', contourLabelHalo: '#f3f0e6',
-    building: '#c9bfb2', buildingLine: '#a99d8f',
-    road: { casing: '#9a9187', motorway: '#f7c873', primary: '#fbe08a', minor: '#ffffff' }, rail: '#55504a',
-    routeLine: '#ff8a3d', routeOpacity: 0.35,
-    pathCasing: '#ffffff', pathCasingOpacity: 0.85, pathWidth: 1,
-    sac: ['#6b6b6b', '#e8a400', '#e03131', '#a51d2d', '#1c7ed6', '#2b3fb0', '#111111'],
-    viaFerrata: '#8b2fc9', track: '#8c6d46',
-    text: { path: '#3d3a33', place: '#2e2b26', peak: '#4a3b2a', poi: '#1f4d3a', lift: '#222222', halo: '#ffffff', placeHalo: 'rgba(255,255,255,0.85)' },
-    aerialway: '#222222',
-    shield: { border: '#b3261e', fill: '#ffffff', text: '#b3261e' },
-    icons: { ring: '#ffffff', hut: '#c0392b', bivouac: '#7a5230', water: '#1c7ed6', spring: '#4dabf7', transit: '#2f9e44', lift: '#222222', peak: '#4a3b2a', mark: '#ffffff' },
-    sky: { 'sky-color': '#a9cbe8', 'horizon-color': '#e8eef2', 'fog-color': '#f3f0e6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
+  // ---- alte Expeditionskarte, Kupferstich auf Papier ----
+  expedition: {
+    name: 'Expedition',
+    short: 'Alte Karte auf Papier, Sepia und Tinte',
+    desc: 'Wie eine Karte aus dem Expeditionsarchiv: Papierstruktur, Sepia-Relief, Tinte statt Druckfarbe, Garamond-Schrift. Die SAC-Farben bleiben erhalten, nur als Tintentöne.',
+    swatch: ['#efe3c6', '#6b4a2b', '#9fb3a0', '#c2381f'],
+    font: { regular: ['EB Garamond Regular'], bold: ['EB Garamond SemiBold'], italic: ['EB Garamond Italic'] },
+    upperPlaces: true, letterSpacing: 0.18, textScale: 1.15,
+    bg: '#efe3c6', bgPattern: 'pat-paper',
+    land: { forest: '#c4c79a', scrub: '#d3d1a8', grass: '#e7dcbc', rock: '#e5d6b8', scree: '#e9dcc0', glacier: '#e6ece4', wetland: '#c9d4bf', residential: '#e2cfae', quarry: '#dccaa8' },
+    landOpacity: { forest: 0.75, scrub: 0.6, grass: 0.5, rock: 0.5, scree: 0.4, glacier: 0.9, wetland: 0.6, residential: 0.7, quarry: 0.6 },
+    landPattern: { forest: 'pat-trees', rock: 'pat-hatch-ink', scree: 'pat-stipple-ink' },
+    glacierLine: '#4e7f8c', glacierSolid: false,
+    hillshade: { exag: [0.45, 0.32], shadow: '#4a2f17', highlight: '#fff6dc', accent: '#3d2814', method: 'igor' },
+    water: '#a9c2b4', waterway: '#4f7f7a', waterOutline: '#4f7f7a',
+    contour: '#7a4e25', contourOpacity: [0.35, 0.6], contourWidth: [0.5, 1.0], contourLabel: '#6b4220', contourLabelHalo: '#efe3c6',
+    building: '#6b4a2b', buildingLine: '#3d2814',
+    road: { casing: '#4a3220', motorway: '#e8c38a', primary: '#f0dcb0', minor: '#f5ead2' }, rail: '#2e1f12',
+    routeLine: '#b5651d', routeOpacity: 0.3,
+    pathCasing: '#f6edd6', pathCasingOpacity: 0.85, pathWidth: 1.05,
+    sac: ['#7d6e5c', '#c98a0b', '#c2381f', '#7e1a1a', '#2a5d8f', '#23306b', '#1a1410'],
+    viaFerrata: '#6d2c7a', track: '#6b4a2b',
+    text: { path: '#3d2814', place: '#2a1a0d', peak: '#3d2814', poi: '#2f3d24', lift: '#2a1a0d', halo: '#f3e9d0', placeHalo: 'rgba(243,233,208,0.9)', water: '#3f6f6a' },
+    aerialway: '#2a1a0d',
+    shield: { border: '#7e1a1a', fill: '#f6edd6', text: '#7e1a1a' },
+    icons: { ring: '#f6edd6', hut: '#9c2a17', bivouac: '#6b4a2b', water: '#2a5d8f', spring: '#4f7f9a', transit: '#3e5f2a', lift: '#2a1a0d', peak: '#3d2814', mark: '#f6edd6' },
+    sky: { 'sky-color': '#d9c9a3', 'horizon-color': '#efe3c6', 'fog-color': '#efe3c6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
   },
 
-  // ---- Entwurf 1 (klassisch): kräftiges Schräglicht-Relief wie auf Landeskarten ----
-  relief: {
-    name: 'Relief',
-    short: 'Landeskarte mit plastischem Schräglicht-Relief',
-    group: 'klassisch',
-    desc: 'Klassische Landeskarte: kräftiges, blaugraues Schräglicht-Relief mit warmen Lichtseiten. Berge wirken plastisch, Wege bleiben klar.',
-    swatch: ['#f7f4ea', '#4a5a70', '#cfe3b5', '#e03131'],
-    font: NOTO,
-    bg: '#f7f4ea',
-    land: { forest: '#cfe3b5', scrub: '#dce8c4', grass: '#eef1da', rock: '#ebe7df', scree: '#f0ede6', glacier: '#f2f8fc', wetland: '#d8ebe8', residential: '#ebe3d6', quarry: '#e4ddd2' },
-    glacierLine: '#5d9fd0',
-    hillshade: { exag: [0.5, 0.32], shadow: '#41536b', highlight: '#fffbe8', accent: '#56627a' },
-    relief: { stops: [[600, '#dfe9cf'], [1400, '#eef0d8'], [2200, '#f5efdf'], [2800, '#f8f5ef']], opacity: 0.5 },
-    water: '#a9d3f0', waterway: '#4b97cc', waterOutline: '#5aa0d2',
-    contour: '#a2784a', contourOpacity: [0.4, 0.75], contourWidth: [0.55, 1.05], contourLabel: '#8a6640', contourLabelHalo: '#f7f4ea',
-    building: '#a89e94', buildingLine: '#7b736b',
-    road: { casing: '#857e76', motorway: '#f2b06e', primary: '#f7d88a', minor: '#ffffff' }, rail: '#3f3b37',
-    routeLine: '#ff8a3d', routeOpacity: 0.3,
-    pathCasing: '#ffffff', pathCasingOpacity: 0.9, pathWidth: 1,
-    sac: ['#6b6b6b', '#e6a100', '#e03131', '#a51d2d', '#1c7ed6', '#2b3fb0', '#111111'],
-    viaFerrata: '#8b2fc9', track: '#7d6142',
-    text: { path: '#3d3a33', place: '#1f1d1a', peak: '#3a2f22', poi: '#1f4d3a', lift: '#222222', halo: '#ffffff', placeHalo: 'rgba(255,255,255,0.9)' },
-    aerialway: '#1b1b1b',
-    shield: { border: '#b3261e', fill: '#ffffff', text: '#b3261e' },
-    icons: { ring: '#ffffff', hut: '#c0392b', bivouac: '#7a5230', water: '#1c7ed6', spring: '#4dabf7', transit: '#2f9e44', lift: '#222222', peak: '#3a2f22', mark: '#ffffff' },
-    sky: { 'sky-color': '#9cc3e6', 'horizon-color': '#eef2f2', 'fog-color': '#f7f4ea', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
-  },
-
-  // ---- Entwurf 2 (klassisch): Alpenvereins-Optik mit dichten Höhenlinien und Felszeichnung ----
-  topo: {
-    name: 'Höhenlinien',
-    short: 'Wie eine gedruckte Alpenvereinskarte',
-    group: 'klassisch',
-    desc: 'Wie eine gedruckte Alpenvereinskarte: helles Papier, kräftige braune Höhenlinien, Fels grau schraffiert, Gletscher mit blauen Linien. Gelände liest man an den Linien ab.',
-    swatch: ['#fffdf7', '#8f5a2a', '#b5d696', '#e03131'],
-    font: NOTO,
-    bg: '#fffdf7',
-    land: { forest: '#b9d99a', scrub: '#d4e6b8', grass: '#f4f7e8', rock: '#e9e6e2', scree: '#f1efeb', glacier: '#e4f2fb', wetland: '#d3ebe6', residential: '#f0e6da', quarry: '#e4ddd2' },
-    landPattern: { rock: 'pat-rock', scree: 'pat-scree' },
-    glacierLine: '#2f7fc1', glacierSolid: true,
-    hillshade: { exag: [0.3, 0.18], shadow: '#6b6358', highlight: '#ffffff', accent: '#6b6358' },
-    water: '#a5d1f2', waterway: '#2f7fc1', waterOutline: '#2f7fc1',
-    contour: '#8f5a2a', contourOpacity: [0.65, 0.95], contourWidth: [0.6, 1.4], contourLabel: '#7a4b20', contourLabelHalo: '#fffdf7', contourLabelZoom: 12.5,
-    building: '#5e5751', buildingLine: '#3b3632',
-    road: { casing: '#4a4540', motorway: '#e8793a', primary: '#f2c14e', minor: '#ffffff' }, rail: '#2b2825',
-    routeLine: '#ff8a3d', routeOpacity: 0.3,
-    pathCasing: '#ffffff', pathCasingOpacity: 0.95, pathWidth: 1.1,
-    sac: ['#6b6b6b', '#e8a400', '#e03131', '#a51d2d', '#1c7ed6', '#2b3fb0', '#111111'],
-    viaFerrata: '#8b2fc9', track: '#6b4f30',
-    text: { path: '#2b2925', place: '#111111', peak: '#4a2e14', poi: '#1f4d3a', lift: '#111111', halo: '#ffffff', placeHalo: 'rgba(255,255,255,0.9)', water: '#1f5f99' },
-    aerialway: '#111111',
-    shield: { border: '#b3261e', fill: '#ffffff', text: '#b3261e' },
-    icons: { ring: '#ffffff', hut: '#c0392b', bivouac: '#7a5230', water: '#1c7ed6', spring: '#4dabf7', transit: '#2f9e44', lift: '#111111', peak: '#4a2e14', mark: '#ffffff' },
-    sky: { 'sky-color': '#a9cbe8', 'horizon-color': '#f4f6f6', 'fog-color': '#fffdf7', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
-  },
-
-  // ---- Entwurf 3 (originell): Nachtkarte mit leuchtenden Wegen ----
+  // ---- Nachtkarte mit leuchtenden Wegen ----
   nacht: {
     name: 'Nachtwanderung',
     short: 'Dunkel, Wege leuchten in SAC-Farben',
-    group: 'originell',
     desc: 'Dunkle Karte für Dämmerung, Hüttenabend und Akku-Sparen: Gelände als feines Leuchtrelief, Wege glühen in ihren SAC-Farben. T6 erscheint hier weiß statt schwarz.',
     swatch: ['#0e1316', '#2f8f83', '#ffd43b', '#ff5c5c'],
     font: NOTO,
@@ -129,11 +75,10 @@ const THEMES = {
     sky: { 'sky-color': '#05080c', 'horizon-color': '#1c2a3a', 'fog-color': '#0e1316', 'sky-horizon-blend': 0.5, 'horizon-fog-blend': 0.5, 'fog-ground-blend': 0.8 }
   },
 
-  // ---- Entwurf 4 (originell): Höhenschichten wie gestapelter Karton ----
+  // ---- Höhenschichten wie gestapelter Karton ----
   schichten: {
     name: 'Höhenschichten',
     short: 'Jede 250-m-Stufe eine eigene Farbe',
-    group: 'originell',
     desc: 'Plakativ wie ein Schichtmodell aus Karton: jede 250-Meter-Stufe hat eine eigene flächige Farbe, von Talgrün über Salbei und Stein bis Fliederweiß. Man sieht sofort, wie hoch man ist.',
     swatch: ['#7fa38b', '#c9cfb6', '#dcd4e2', '#e03131'],
     font: { regular: ['Barlow Condensed Medium'], bold: ['Barlow Condensed SemiBold'], italic: ['Barlow Condensed Medium'] },
@@ -162,40 +107,11 @@ const THEMES = {
     shield: { border: '#121412', fill: '#ffffff', text: '#121412' },
     icons: { ring: '#ffffff', hut: '#d9480f', bivouac: '#6b4a2b', water: '#1c7ed6', spring: '#4dabf7', transit: '#2b8a3e', lift: '#121412', peak: '#121412', mark: '#ffffff' },
     sky: { 'sky-color': '#f2d3a5', 'horizon-color': '#f7efe2', 'fog-color': '#e7e2ec', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
-  },
-
-  // ---- Entwurf 5 (originell): alte Expeditionskarte, Kupferstich auf Papier ----
-  expedition: {
-    name: 'Expedition',
-    short: 'Alte Karte auf Papier, Sepia und Tinte',
-    group: 'originell',
-    desc: 'Wie eine Karte aus dem Expeditionsarchiv: Papierstruktur, Sepia-Relief, Tinte statt Druckfarbe, Garamond-Schrift. Die SAC-Farben bleiben erhalten, nur als Tintentöne.',
-    swatch: ['#efe3c6', '#6b4a2b', '#9fb3a0', '#c2381f'],
-    font: { regular: ['EB Garamond Regular'], bold: ['EB Garamond SemiBold'], italic: ['EB Garamond Italic'] },
-    upperPlaces: true, letterSpacing: 0.18, textScale: 1.15,
-    bg: '#efe3c6', bgPattern: 'pat-paper',
-    land: { forest: '#c4c79a', scrub: '#d3d1a8', grass: '#e7dcbc', rock: '#e5d6b8', scree: '#e9dcc0', glacier: '#e6ece4', wetland: '#c9d4bf', residential: '#e2cfae', quarry: '#dccaa8' },
-    landOpacity: { forest: 0.75, scrub: 0.6, grass: 0.5, rock: 0.5, scree: 0.4, glacier: 0.9, wetland: 0.6, residential: 0.7, quarry: 0.6 },
-    landPattern: { forest: 'pat-trees', rock: 'pat-hatch-ink', scree: 'pat-stipple-ink' },
-    glacierLine: '#4e7f8c', glacierSolid: false,
-    hillshade: { exag: [0.45, 0.32], shadow: '#4a2f17', highlight: '#fff6dc', accent: '#3d2814', method: 'igor' },
-    water: '#a9c2b4', waterway: '#4f7f7a', waterOutline: '#4f7f7a',
-    contour: '#7a4e25', contourOpacity: [0.35, 0.6], contourWidth: [0.5, 1.0], contourLabel: '#6b4220', contourLabelHalo: '#efe3c6',
-    building: '#6b4a2b', buildingLine: '#3d2814',
-    road: { casing: '#4a3220', motorway: '#e8c38a', primary: '#f0dcb0', minor: '#f5ead2' }, rail: '#2e1f12',
-    routeLine: '#b5651d', routeOpacity: 0.3,
-    pathCasing: '#f6edd6', pathCasingOpacity: 0.85, pathWidth: 1.05,
-    sac: ['#7d6e5c', '#c98a0b', '#c2381f', '#7e1a1a', '#2a5d8f', '#23306b', '#1a1410'],
-    viaFerrata: '#6d2c7a', track: '#6b4a2b',
-    text: { path: '#3d2814', place: '#2a1a0d', peak: '#3d2814', poi: '#2f3d24', lift: '#2a1a0d', halo: '#f3e9d0', placeHalo: 'rgba(243,233,208,0.9)', water: '#3f6f6a' },
-    aerialway: '#2a1a0d',
-    shield: { border: '#7e1a1a', fill: '#f6edd6', text: '#7e1a1a' },
-    icons: { ring: '#f6edd6', hut: '#9c2a17', bivouac: '#6b4a2b', water: '#2a5d8f', spring: '#4f7f9a', transit: '#3e5f2a', lift: '#2a1a0d', peak: '#3d2814', mark: '#f6edd6' },
-    sky: { 'sky-color': '#d9c9a3', 'horizon-color': '#efe3c6', 'fog-color': '#efe3c6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 }
   }
+
 };
 
-const DEFAULT_THEME = 'standard';
+const DEFAULT_THEME = 'expedition';
 
 // Aktuelles Design (für Legende und Infofenster)
 let currentTheme = THEMES[DEFAULT_THEME];
@@ -473,14 +389,12 @@ function addWanderIcons(map) {
   }, 32, pat);
   hatch('pat-hatch', 'rgba(40,40,50,0.22)', 1.2);
   hatch('pat-hatch-ink', 'rgba(74,47,23,0.22)', 1);
-  hatch('pat-rock', 'rgba(70,70,70,0.18)', 1);
-  const stipple = (name, color, count) => draw(name, (g, n) => {
+    const stipple = (name, color, count) => draw(name, (g, n) => {
     g.fillStyle = color;
     for (let i = 0; i < count; i++) { g.beginPath(); g.arc(rnd() * n, rnd() * n, 0.5 + rnd() * 0.9, 0, 7); g.fill(); }
   }, 32, pat);
   stipple('pat-stipple', 'rgba(60,60,60,0.35)', 14);
   stipple('pat-stipple-ink', 'rgba(74,47,23,0.35)', 14);
-  stipple('pat-scree', 'rgba(90,90,90,0.35)', 12);
   draw('pat-trees', (g, n) => {
     g.strokeStyle = 'rgba(62,80,36,0.55)'; g.fillStyle = 'rgba(62,80,36,0.18)'; g.lineWidth = 1;
     for (const [x, y] of [[8, 10], [24, 26], [26, 6], [10, 28]]) {

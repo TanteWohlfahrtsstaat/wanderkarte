@@ -9,7 +9,7 @@ Live: https://tantewohlfahrtsstaat.github.io/wanderkarte/
 - Meilenstein 2: eigene Wanderkarte Dolomiten mit Wegen nach SAC-Skala (T1–T6), Klettersteigen,
   Wegspur-Sichtbarkeit, Höhenlinien, Schummerung, Hütten, Wasser, Liften und Haltestellen.
   Antippen zeigt Details. Zuschaltbar: Wegnummern der markierten Wanderrouten und 3D-Ansicht.
-- Kartendesigns (Palette-Knopf): Standard, Relief, Höhenlinien, Nachtwanderung, Höhenschichten, Expedition.
+- Kartendesigns (Palette-Knopf): Expedition (Standard), Nachtwanderung, Höhenschichten.
   Alle nutzen dieselben Inhalte, nur das Aussehen unterscheidet sich. Direktlink: `?design=nacht` usw.
 
 ## Aufbau

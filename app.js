@@ -196,18 +196,13 @@ map.once('load', applyRoutes);
 
 // ---------- Kartendesign wählen ----------
 function buildDesigns() {
-  const groups = { bisher: 'Bisher', klassisch: 'Klassische Entwürfe', originell: 'Neue Entwürfe' };
-  let html = '<h2>Kartendesign</h2>';
-  for (const [g, title] of Object.entries(groups)) {
-    html += `<h3>${title}</h3><ul>`;
-    for (const [id, t] of Object.entries(THEMES)) {
-      if (t.group !== g) continue;
-      const sw = t.swatch.map((c) => `<i style="background:${c}"></i>`).join('');
-      html += `<li><button class="design${id === design ? ' active' : ''}" data-design="${id}" aria-pressed="${id === design}" title="${t.desc}">
-        <span class="chips">${sw}</span><span class="dtext"><strong>${t.name}</strong><small>${t.short}</small></span></button></li>`;
-    }
-    html += '</ul>';
+  let html = '<h2>Kartendesign</h2><ul>';
+  for (const [id, t] of Object.entries(THEMES)) {
+    const sw = t.swatch.map((c) => `<i style="background:${c}"></i>`).join('');
+    html += `<li><button class="design${id === design ? ' active' : ''}" data-design="${id}" aria-pressed="${id === design}" title="${t.desc}">
+      <span class="chips">${sw}</span><span class="dtext"><strong>${t.name}</strong><small>${t.short}</small></span></button></li>`;
   }
+  html += '</ul>';
   $('designs-body').innerHTML = html;
 }
 function setDesign(id) {
