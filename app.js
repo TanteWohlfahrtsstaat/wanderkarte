@@ -59,6 +59,31 @@ map.touchZoomRotate.enable();
 map.touchZoomRotate.enableRotation();
 map.dragRotate.enable();
 
+// Mac-Trackpad in Safari: Drehen und Zoomen kommen dort als "gesture"-Ereignisse,
+// die MapLibre nicht kennt. Auf dem iPhone (Finger auf dem Bildschirm) macht das MapLibre selbst.
+{
+  const el = map.getContainer();
+  let touches = 0, active = false, start = null, sawCtrlWheel = false;
+  el.addEventListener('touchstart', (e) => { touches = e.touches.length; }, { passive: true });
+  el.addEventListener('touchend', (e) => { touches = e.touches.length; }, { passive: true });
+  el.addEventListener('touchcancel', (e) => { touches = e.touches.length; }, { passive: true });
+  el.addEventListener('wheel', (e) => { if (active && e.ctrlKey) sawCtrlWheel = true; }, { capture: true, passive: true });
+  el.addEventListener('gesturestart', (e) => {
+    e.preventDefault();
+    if (touches > 0) return;
+    active = true; sawCtrlWheel = false;
+    start = { bearing: map.getBearing(), zoom: map.getZoom() };
+  });
+  el.addEventListener('gesturechange', (e) => {
+    e.preventDefault();
+    if (!active) return;
+    const opts = { bearing: start.bearing - e.rotation };
+    if (!sawCtrlWheel) opts.zoom = start.zoom + Math.log2(e.scale);
+    map.jumpTo(opts);
+  });
+  el.addEventListener('gestureend', (e) => { e.preventDefault(); active = false; });
+}
+
 // Kompass: zeigt nach Norden, Antippen dreht die Karte zurück
 const needle = $('compass-needle');
 function updateCompass() {

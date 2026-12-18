@@ -1,6 +1,6 @@
 // Service Worker: hält die App selbst offline verfügbar und merkt sich
 // zuletzt angesehene Kartenkacheln. Echte Offline-Regionen folgen in Meilenstein 6.
-const VERSION = 'v7';
+const VERSION = 'v8';
 const APP_CACHE = 'app-' + VERSION;
 const TILE_CACHE = 'tiles-v1';
 const TILE_LIMIT = 3000;
