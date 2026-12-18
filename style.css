@@ -21,7 +21,21 @@ html, body {
 #map {
   position: fixed;
   inset: 0;
+  touch-action: none;
 }
+
+#btn-compass {
+  position: fixed;
+  top: calc(12px + env(safe-area-inset-top));
+  right: calc(12px + env(safe-area-inset-right));
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+}
+#btn-compass svg { width: 30px; height: 30px; }
+#compass-needle { transform-origin: 12px 12px; transition: transform .1s linear; }
+#btn-compass:not(.rotated) { opacity: .8; }
 
 #controls {
   position: fixed;

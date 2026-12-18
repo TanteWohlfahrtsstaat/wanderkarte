@@ -54,7 +54,21 @@ const map = new maplibregl.Map({
   attributionControl: { compact: true }
 });
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
-map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitch: true }), 'top-left');
+// Drehen mit zwei Fingern (auch in 2D) und mit der Maus (rechte Taste)
+map.touchZoomRotate.enable();
+map.touchZoomRotate.enableRotation();
+map.dragRotate.enable();
+
+// Kompass: zeigt nach Norden, Antippen dreht die Karte zurück
+const needle = $('compass-needle');
+function updateCompass() {
+  const b = map.getBearing();
+  needle.style.transform = `rotate(${-b}deg)`;
+  $('btn-compass').classList.toggle('rotated', Math.abs(b) > 0.5);
+}
+map.on('rotate', updateCompass);
+map.on('load', updateCompass);
+$('btn-compass').addEventListener('click', () => map.easeTo({ bearing: 0, duration: 500 }));
 
 // Symbole (Hütten, Wasser, ...) werden bei Bedarf gezeichnet, auch nach einem Stilwechsel.
 map.on('styleimagemissing', (e) => {
