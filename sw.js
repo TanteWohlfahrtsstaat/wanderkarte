@@ -43,7 +43,7 @@ self.addEventListener('fetch', (e) => {
   // Eigene Dateien: zuerst Netz (damit Updates sofort ankommen), sonst Cache.
   if (url.origin === location.origin) {
     e.respondWith(
-      fetch(e.request).then((res) => {
+      fetch(e.request, { cache: 'no-cache' }).then((res) => {
         const copy = res.clone();
         caches.open(APP_CACHE).then((c) => c.put(e.request, copy));
         return res;
