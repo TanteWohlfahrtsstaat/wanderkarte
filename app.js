@@ -117,11 +117,53 @@ function applyTerrain() {
 }
 function apply3d(animate) {
   applyTerrain();
-  if (show3d) map.easeTo({ pitch: 60, duration: animate ? 800 : 0 });
-  else map.easeTo({ pitch: 0, bearing: 0, duration: animate ? 800 : 0 });
+  if (show3d) {
+    map.setMaxZoom(15.5);
+    map.easeTo({ pitch: 55, zoom: Math.min(map.getZoom(), 14), duration: animate ? 800 : 0 });
+  } else {
+    map.setMaxZoom(18);
+    map.easeTo({ pitch: 0, bearing: 0, duration: animate ? 800 : 0 });
+  }
   $('btn-3d').classList.toggle('active', show3d);
   $('btn-3d').setAttribute('aria-pressed', String(show3d));
 }
+
+// Kamera nie in oder unter das Gelände: prüft die Sichtlinie von der Kamera zur Kartenmitte.
+// Liegt Gelände darüber, wird die Karte flacher gestellt, notfalls etwas herausgezoomt.
+const CLEARANCE_M = 300;  // Mindestabstand der Kamera über Gelände und Kartenmitte
+function cameraHitsTerrain() {
+  const t = map.transform;
+  if (!map.getTerrain() || !t.getCameraAltitude || !t.getCameraLngLat) return false;
+  const camAlt = t.getCameraAltitude();
+  const cam = t.getCameraLngLat();
+  const ctr = map.getCenter();
+  const ctrAlt = map.queryTerrainElevation(ctr) ?? t.elevation ?? 0;
+  if (camAlt - ctrAlt < CLEARANCE_M) return true;
+  for (let i = 0; i <= 8; i++) {
+    const f = i / 10;
+    const ll = [cam.lng + (ctr.lng - cam.lng) * f, cam.lat + (ctr.lat - cam.lat) * f];
+    const ground = map.queryTerrainElevation(ll);
+    if (ground == null) continue;
+    const sight = camAlt + (ctrAlt - camAlt) * f;
+    if (ground + CLEARANCE_M * (1 - f) > sight) return true;
+  }
+  return false;
+}
+let fixing = false;
+function keepCameraAboveTerrain() {
+  if (fixing || !show3d) return;
+  fixing = true;
+  try {
+    for (let n = 0; n < 25 && cameraHitsTerrain(); n++) {
+      if (map.getPitch() > 25) map.jumpTo({ pitch: map.getPitch() - 3 });
+      else map.jumpTo({ zoom: map.getZoom() - 0.15 });
+    }
+  } catch { /* interne Kamera-Funktionen nicht verfügbar: nichts tun */ }
+  fixing = false;
+}
+map.on('move', keepCameraAboveTerrain);
+map.on('idle', keepCameraAboveTerrain);
+
 $('btn-3d').addEventListener('click', () => {
   show3d = !show3d;
   save('show3d', show3d);
