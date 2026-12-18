@@ -4,9 +4,6 @@
 // Startansicht: Dolomiten (Sella / Gröden)
 const START = { center: [11.80, 46.53], zoom: 11 };
 
-const TOPO_ATTR = 'Karte: © <a href="https://opentopomap.org">OpenTopoMap</a> (CC-BY-SA), Daten: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende, SRTM';
-const TRAILS_ATTR = 'Wanderwege: © <a href="https://hiking.waymarkedtrails.org">Waymarked Trails</a> (CC-BY-SA)';
-
 // Regionen mit eigener Wanderkarte. Dateien liegen im Ordner data/ (gebaut mit tools/build-region.sh).
 const REGIONS = [
   {
@@ -20,33 +17,6 @@ const REGIONS = [
 // PMTiles: Kartendateien, die der Browser stückweise per Range-Request liest.
 const pmtilesProtocol = new pmtiles.Protocol();
 maplibregl.addProtocol('pmtiles', pmtilesProtocol.tile);
-
-// Kartenstile, die man mit dem Ebenen-Knopf durchschaltet.
-const STYLES = [
-  { name: 'Wanderkarte Dolomiten (SAC-Skala)', style: wanderStil(REGIONS[0]), own: true },
-  {
-    name: 'Topokarte mit Wanderrouten',
-    style: rasterStyle([
-      { id: 'topo', tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://b.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'], maxzoom: 17, attribution: TOPO_ATTR },
-      { id: 'trails', tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'], maxzoom: 18, attribution: TRAILS_ATTR }
-    ])
-  },
-  {
-    name: 'Topokarte',
-    style: rasterStyle([
-      { id: 'topo', tiles: ['https://a.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://b.tile.opentopomap.org/{z}/{x}/{y}.png', 'https://c.tile.opentopomap.org/{z}/{x}/{y}.png'], maxzoom: 17, attribution: TOPO_ATTR }
-    ])
-  }
-];
-
-function rasterStyle(layers) {
-  const style = { version: 8, sources: {}, layers: [] };
-  for (const l of layers) {
-    style.sources[l.id] = { type: 'raster', tiles: l.tiles, tileSize: 256, maxzoom: l.maxzoom, attribution: l.attribution };
-    style.layers.push({ id: l.id, type: 'raster', source: l.id });
-  }
-  return style;
-}
 
 // ---------- Hilfsfunktionen ----------
 const $ = (id) => document.getElementById(id);
@@ -67,7 +37,6 @@ function save(key, value) {
 }
 
 // ---------- Karte ----------
-let styleIndex = loadSaved('styleIndex', 0) % STYLES.length;
 // Ansicht aus der Adresse (#zoom/breite/länge), sonst zuletzt gesehen, sonst Start
 function viewFromHash() {
   const m = location.hash.match(/^#([\d.]+)\/([\d.-]+)\/([\d.-]+)$/);
@@ -77,10 +46,11 @@ const lastView = viewFromHash() || loadSaved('view', START);
 
 const map = new maplibregl.Map({
   container: 'map',
-  style: STYLES[styleIndex].style,
+  style: wanderStil(REGIONS[0]),
   center: lastView.center,
   zoom: lastView.zoom,
   maxZoom: 18,
+  maxPitch: 80,
   attributionControl: { compact: true }
 });
 map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
@@ -96,15 +66,26 @@ map.on('moveend', () => {
   save('view', { center: [c.lng, c.lat], zoom: map.getZoom() });
 });
 
-$('btn-layer').addEventListener('click', () => {
-  styleIndex = (styleIndex + 1) % STYLES.length;
-  save('styleIndex', styleIndex);
-  map.setStyle(STYLES[styleIndex].style);
-  map.once('styledata', drawAccuracy);
-  showStatus(STYLES[styleIndex].name);
-  updateOwnButtons();
-  map.once('styledata', applyRoutes);
+// ---------- 3D-Ansicht (zuschaltbar) ----------
+let show3d = loadSaved('show3d', false);
+function apply3d(animate) {
+  if (show3d) {
+    map.setTerrain({ source: 'terrain', exaggeration: 1.3 });
+    map.easeTo({ pitch: 60, duration: animate ? 800 : 0 });
+  } else {
+    map.setTerrain(null);
+    map.easeTo({ pitch: 0, bearing: 0, duration: animate ? 800 : 0 });
+  }
+  $('btn-3d').classList.toggle('active', show3d);
+  $('btn-3d').setAttribute('aria-pressed', String(show3d));
+}
+$('btn-3d').addEventListener('click', () => {
+  show3d = !show3d;
+  save('show3d', show3d);
+  apply3d(true);
+  if (show3d) showStatus('3D: mit zwei Fingern schieben zum Neigen, drehen zum Drehen', 4000);
 });
+map.on('load', () => apply3d(false));
 
 // ---------- Wegnummern der Wanderrouten (zuschaltbar) ----------
 let showRoutes = loadSaved('showRoutes', false);
@@ -124,11 +105,6 @@ $('btn-routes').addEventListener('click', () => {
 });
 map.on('load', applyRoutes);
 
-function updateOwnButtons() {
-  $('btn-legend').hidden = !STYLES[styleIndex].own;
-  $('btn-routes').hidden = !STYLES[styleIndex].own;
-}
-updateOwnButtons();
 
 // ---------- Legende ----------
 function buildLegend() {
@@ -190,7 +166,6 @@ function describe(f) {
 }
 
 map.on('click', (e) => {
-  if (!STYLES[styleIndex].own) return;
   const pad = 12;
   const box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
   const order = ['pois', 'peaks', 'aerialway', 'via-ferrata', 'path', 'track'];

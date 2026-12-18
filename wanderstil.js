@@ -36,8 +36,11 @@ function wanderStil(region) {
       osm: { type: 'vector', url: src(region.files.osm), attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>-Mitwirkende' },
       contours: { type: 'vector', url: src(region.files.contours) },
       routes: { type: 'vector', url: src(region.files.routes) },
-      dem: { type: 'raster-dem', url: src(region.files.dem), encoding: 'terrarium', tileSize: 256, attribution: 'Höhen © Copernicus DEM' }
+      dem: { type: 'raster-dem', url: src(region.files.dem), encoding: 'terrarium', tileSize: 256, attribution: 'Höhen © Copernicus DEM' },
+      // eigene Quelle für das 3D-Gelände (empfohlen von MapLibre, getrennt von der Schummerung)
+      terrain: { type: 'raster-dem', url: src(region.files.dem), encoding: 'terrarium', tileSize: 256 }
     },
+    sky: { 'sky-color': '#a9cbe8', 'horizon-color': '#e8eef2', 'fog-color': '#f3f0e6', 'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.85 },
     layers: [
       { id: 'background', type: 'background', paint: { 'background-color': '#f3f0e6' } },
 
