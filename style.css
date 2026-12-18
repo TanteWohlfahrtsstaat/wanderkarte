@@ -119,3 +119,39 @@ html, body {
 .maplibregl-popup-content { font-size: 14px; line-height: 1.45; padding: 12px 34px 12px 14px; border-radius: 12px; color: #16211c; }
 .maplibregl-popup-content strong { display: block; font-size: 15px; margin-bottom: 2px; }
 .maplibregl-popup-close-button { font-size: 22px; width: 34px; height: 34px; }
+
+/* Kartendesign-Auswahl */
+#designs {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(76px + env(safe-area-inset-right));
+  bottom: calc(28px + env(safe-area-inset-bottom));
+  max-width: 380px;
+  max-height: 75vh;
+  overflow: auto;
+  padding: 14px 14px 10px;
+  border-radius: 14px;
+  background: var(--bg);
+  box-shadow: 0 2px 14px rgb(0 0 0 / .3);
+  z-index: 4;
+}
+#designs[hidden] { display: none; }
+#designs h2 { font-size: 16px; margin: 0 0 4px; }
+#designs h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; opacity: .6; margin: 10px 0 5px; }
+#designs ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+#designs-close {
+  position: absolute; top: 4px; right: 6px;
+  width: 44px; height: 44px; border: 0; background: none;
+  font-size: 26px; color: inherit; cursor: pointer;
+}
+button.design {
+  width: 100%; display: flex; gap: 10px; align-items: center; text-align: left;
+  padding: 6px 8px; border: 2px solid transparent; border-radius: 10px;
+  background: rgb(127 127 127 / .08); color: inherit; font: inherit; cursor: pointer;
+}
+button.design.active { border-color: var(--green); background: rgb(31 77 58 / .1); }
+button.design strong { display: block; font-size: 15px; }
+button.design small { display: block; font-size: 12.5px; line-height: 1.35; opacity: .8; }
+.chips { display: grid; grid-template-columns: 1fr 1fr; width: 30px; height: 30px; border-radius: 8px; overflow: hidden; flex: none; box-shadow: 0 0 0 1px rgb(0 0 0 / .15); }
+.chips i { display: block; }
+@media (prefers-color-scheme: dark) { button.design.active { border-color: #8fd1ad; } }

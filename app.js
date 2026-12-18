@@ -44,9 +44,14 @@ function viewFromHash() {
 }
 const lastView = viewFromHash() || loadSaved('view', START);
 
+// Kartendesign: aus der Adresse (?design=…), sonst zuletzt gewählt, sonst Standard
+const designParam = new URLSearchParams(location.search).get('design');
+let design = THEMES[designParam] ? designParam : loadSaved('design', DEFAULT_THEME);
+if (!THEMES[design]) design = DEFAULT_THEME;
+
 const map = new maplibregl.Map({
   container: 'map',
-  style: wanderStil(REGIONS[0]),
+  style: wanderStil(REGIONS[0], design),
   center: lastView.center,
   zoom: lastView.zoom,
   maxZoom: 18,
@@ -58,7 +63,7 @@ map.addControl(new maplibregl.NavigationControl({ showZoom: false, visualizePitc
 
 // Symbole (Hütten, Wasser, ...) werden bei Bedarf gezeichnet, auch nach einem Stilwechsel.
 map.on('styleimagemissing', (e) => {
-  if (e.id.startsWith('ic-')) addWanderIcons(map);
+  if (e.id.startsWith('ic-') || e.id.startsWith('pat-')) addWanderIcons(map);
 });
 
 map.on('moveend', () => {
@@ -68,14 +73,13 @@ map.on('moveend', () => {
 
 // ---------- 3D-Ansicht (zuschaltbar) ----------
 let show3d = loadSaved('show3d', false);
+function applyTerrain() {
+  map.setTerrain(show3d ? { source: 'terrain', exaggeration: 1.3 } : null);
+}
 function apply3d(animate) {
-  if (show3d) {
-    map.setTerrain({ source: 'terrain', exaggeration: 1.3 });
-    map.easeTo({ pitch: 60, duration: animate ? 800 : 0 });
-  } else {
-    map.setTerrain(null);
-    map.easeTo({ pitch: 0, bearing: 0, duration: animate ? 800 : 0 });
-  }
+  applyTerrain();
+  if (show3d) map.easeTo({ pitch: 60, duration: animate ? 800 : 0 });
+  else map.easeTo({ pitch: 0, bearing: 0, duration: animate ? 800 : 0 });
   $('btn-3d').classList.toggle('active', show3d);
   $('btn-3d').setAttribute('aria-pressed', String(show3d));
 }
@@ -85,7 +89,10 @@ $('btn-3d').addEventListener('click', () => {
   apply3d(true);
   if (show3d) showStatus('3D: mit zwei Fingern schieben zum Neigen, drehen zum Drehen', 4000);
 });
-map.on('load', () => apply3d(false));
+map.once('load', () => apply3d(false));
+// Nach einem Designwechsel: Gelände, Ebenen und Standortkreis wieder herstellen
+let restyling = false;
+map.on('style.load', () => { if (restyling) { restyling = false; applyTerrain(); applyRoutes(); drawAccuracy(); } });
 
 // ---------- Wegnummern der Wanderrouten (zuschaltbar) ----------
 let showRoutes = loadSaved('showRoutes', false);
@@ -103,8 +110,42 @@ $('btn-routes').addEventListener('click', () => {
   showStatus(showRoutes ? 'Wegnummern eingeblendet' : 'Wegnummern ausgeblendet');
   if (showRoutes && map.getZoom() < 11.5) showStatus('Wegnummern eingeblendet – zum Sehen etwas hineinzoomen', 4000);
 });
-map.on('load', applyRoutes);
+map.once('load', applyRoutes);
 
+
+// ---------- Kartendesign wählen ----------
+function buildDesigns() {
+  const groups = { bisher: 'Bisher', klassisch: 'Klassische Entwürfe', originell: 'Neue Entwürfe' };
+  let html = '<h2>Kartendesign</h2>';
+  for (const [g, title] of Object.entries(groups)) {
+    html += `<h3>${title}</h3><ul>`;
+    for (const [id, t] of Object.entries(THEMES)) {
+      if (t.group !== g) continue;
+      const sw = t.swatch.map((c) => `<i style="background:${c}"></i>`).join('');
+      html += `<li><button class="design${id === design ? ' active' : ''}" data-design="${id}" aria-pressed="${id === design}" title="${t.desc}">
+        <span class="chips">${sw}</span><span class="dtext"><strong>${t.name}</strong><small>${t.short}</small></span></button></li>`;
+    }
+    html += '</ul>';
+  }
+  $('designs-body').innerHTML = html;
+}
+function setDesign(id) {
+  if (!THEMES[id] || id === design) return;
+  design = id;
+  save('design', id);
+  restyling = true;
+  map.setStyle(wanderStil(REGIONS[0], id), { diff: false });
+  buildDesigns();
+  buildLegend();
+  showStatus('Kartendesign: ' + THEMES[id].name);
+}
+$('designs-body').addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-design]');
+  if (b) setDesign(b.dataset.design);
+});
+$('btn-design').addEventListener('click', () => { $('designs').hidden = !$('designs').hidden; $('legend').hidden = true; });
+$('designs-close').addEventListener('click', () => { $('designs').hidden = true; });
+buildDesigns();
 
 // ---------- Legende ----------
 function buildLegend() {
@@ -120,7 +161,7 @@ function buildLegend() {
     <p class="hint">Tippe auf einen Weg, eine Hütte oder einen Gipfel für Details.</p>`;
 }
 buildLegend();
-$('btn-legend').addEventListener('click', () => { $('legend').hidden = !$('legend').hidden; });
+$('btn-legend').addEventListener('click', () => { $('legend').hidden = !$('legend').hidden; $('designs').hidden = true; });
 $('legend-close').addEventListener('click', () => { $('legend').hidden = true; });
 
 // ---------- Details beim Antippen ----------

@@ -9,15 +9,17 @@ Live: https://tantewohlfahrtsstaat.github.io/wanderkarte/
 - Meilenstein 2: eigene Wanderkarte Dolomiten mit Wegen nach SAC-Skala (T1–T6), Klettersteigen,
   Wegspur-Sichtbarkeit, Höhenlinien, Schummerung, Hütten, Wasser, Liften und Haltestellen.
   Antippen zeigt Details. Zuschaltbar: Wegnummern der markierten Wanderrouten und 3D-Ansicht.
+- Kartendesigns (Palette-Knopf): Standard, Relief, Höhenlinien, Nachtwanderung, Höhenschichten, Expedition.
+  Alle nutzen dieselben Inhalte, nur das Aussehen unterscheidet sich. Direktlink: `?design=nacht` usw.
 
 ## Aufbau
 - `index.html`, `app.js`, `style.css`: die App (kein Build-Schritt)
 - `wanderstil.js`: Kartenstil der eigenen Wanderkarte
 - `data/`: Kartendateien je Region im PMTiles-Format
 - `tools/`: Bau der Kartendateien (`build-region.sh`, Planetiler-Schemata, Höhenkacheln)
-- `fonts/`: Schriften für Kartenbeschriftungen
+- `fonts/`: Schriften für Kartenbeschriftungen (eigene mit `tools/glyphs.py` aus TTF erzeugt)
 
 ## Lizenzen und Daten
 - Kartendaten © OpenStreetMap-Mitwirkende (ODbL)
 - Höhendaten: Copernicus DEM GLO-30 © DLR e.V. 2010–2014 und © Airbus Defence and Space GmbH 2014–2018, bereitgestellt im Rahmen des Copernicus-Programms
-- MapLibre GL JS (BSD-3-Clause), PMTiles (BSD-3-Clause), Noto Sans (SIL Open Font License)
+- MapLibre GL JS (BSD-3-Clause), PMTiles (BSD-3-Clause), Noto Sans, EB Garamond, Barlow Condensed (SIL Open Font License)

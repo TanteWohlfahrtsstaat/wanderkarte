@@ -27,6 +27,9 @@
     <button id="btn-routes" class="ctl" aria-label="Wegnummern ein- oder ausblenden" aria-pressed="false" title="Wegnummern">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><text x="12" y="15.6" text-anchor="middle" font-size="9" font-weight="700" font-family="sans-serif" fill="currentColor">12</text></svg>
     </button>
+    <button id="btn-design" class="ctl" aria-label="Kartendesign wählen" title="Kartendesign">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.5 1.7-1.5H17a4 4 0 0 0 4-4c0-4.6-4-8.2-9-8.2z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="11" r="1.6"/><circle cx="10.5" cy="7" r="1.6"/><circle cx="15" cy="7.5" r="1.6"/></svg>
+    </button>
     <button id="btn-legend" class="ctl" aria-label="Legende" title="Legende">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h3M4 12h3M4 18h3" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M10 6h10M10 12h10M10 18h10" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </button>
@@ -35,6 +38,11 @@
   <section id="legend" hidden>
     <button id="legend-close" aria-label="Legende schließen">×</button>
     <div id="legend-body"></div>
+  </section>
+
+  <section id="designs" hidden>
+    <button id="designs-close" aria-label="Designauswahl schließen">×</button>
+    <div id="designs-body"></div>
   </section>
 
   <div id="status" role="status" aria-live="polite"></div>
