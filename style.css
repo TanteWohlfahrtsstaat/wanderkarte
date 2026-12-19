@@ -51,7 +51,7 @@ html, body {
 #controls {
   position: fixed;
   right: calc(12px + env(safe-area-inset-right));
-  bottom: calc(28px + env(safe-area-inset-bottom));
+  bottom: calc(56px + env(safe-area-inset-bottom));
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -112,7 +112,7 @@ html, body {
 #legend {
   position: fixed;
   left: calc(12px + env(safe-area-inset-left));
-  bottom: calc(28px + env(safe-area-inset-bottom));
+  bottom: calc(56px + env(safe-area-inset-bottom));
   width: min(300px, calc(100% - 100px));
   max-height: 70vh;
   overflow: auto;
@@ -157,7 +157,7 @@ html, body {
   position: fixed;
   left: calc(12px + env(safe-area-inset-left));
   right: calc(76px + env(safe-area-inset-right));
-  bottom: calc(28px + env(safe-area-inset-bottom));
+  bottom: calc(56px + env(safe-area-inset-bottom));
   max-width: 380px;
   max-height: 75vh;
   overflow: auto;
@@ -250,9 +250,8 @@ button.design small { display: block; font-size: 12.5px; line-height: 1.35; opac
 }
 :root[data-design="nacht"] .ctl.active { box-shadow: 0 0 16px rgb(63 193 174 / .75); }
 :root[data-design="nacht"] #status { box-shadow: 0 0 18px rgb(63 193 174 / .5); }
-:root[data-design="nacht"] .maplibregl-ctrl-attrib, :root[data-design="nacht"] .maplibregl-ctrl-scale { background: rgb(20 26 30 / .8); color: #cfd8dc; }
+:root[data-design="nacht"] .maplibregl-ctrl-attrib { background: rgb(20 26 30 / .8); color: #cfd8dc; }
 :root[data-design="nacht"] .maplibregl-ctrl-attrib a { color: #cfd8dc; }
-:root[data-design="nacht"] .maplibregl-ctrl-scale { border-color: #cfd8dc; }
 :root[data-design="nacht"] .maplibregl-ctrl-group { background: #141a1e; }
 :root[data-design="nacht"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon { filter: invert(1); }
 
@@ -281,3 +280,28 @@ button.design small { display: block; font-size: 12.5px; line-height: 1.35; opac
 :root[data-design="schichten"] button.design strong { text-transform: uppercase; letter-spacing: .06em; }
 :root[data-design="schichten"] .sw { border-radius: 0; height: 6px; }
 :root[data-design="schichten"] #status { font-weight: 600; letter-spacing: .03em; }
+
+/* Maßstab: fester Platz unten in der Mitte, über allen anderen Elementen */
+#scale {
+  position: fixed;
+  left: 50%;
+  bottom: calc(10px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 5;
+  pointer-events: none;
+}
+#scale .maplibregl-ctrl-scale {
+  margin: 0;
+  padding: 1px 0 2px;
+  font: 600 14px/1.3 var(--font);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border: 2.5px solid var(--ink);
+  border-top: 0;
+  border-radius: 0 0 4px 4px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / .15);
+  text-align: center;
+  box-sizing: content-box;
+}
+/* Quellenangabe links unten, aufgeklappt nur so breit, dass der Maßstab frei bleibt */
+.maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(50vw - 100px); }

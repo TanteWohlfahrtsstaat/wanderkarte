@@ -57,9 +57,14 @@ const map = new maplibregl.Map({
   zoom: lastView.zoom,
   maxZoom: 18,
   maxPitch: 80,
-  attributionControl: { compact: true }
+  attributionControl: false
 });
-map.addControl(new maplibregl.ScaleControl({ unit: 'metric' }), 'bottom-left');
+// Maßstab in eigenem Platz unten in der Mitte, wo nichts anderes liegt
+$('scale').appendChild(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 140 }).onAdd(map));
+// Quellenangabe klein links unten, aufklappbar über das i
+const attribution = new maplibregl.AttributionControl({ compact: true });
+map.addControl(attribution, 'bottom-left');
+map.once('load', () => attribution._container?.classList.remove('maplibregl-compact-show'));
 // Drehen mit zwei Fingern (auch in 2D) und mit der Maus (rechte Taste)
 map.touchZoomRotate.enable();
 map.touchZoomRotate.enableRotation();
