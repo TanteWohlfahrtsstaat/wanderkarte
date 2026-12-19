@@ -11,7 +11,7 @@ const stageColor = (nr) => STAGE_COLORS[(nr - 1) % STAGE_COLORS.length];
 let tour = null;                                  // FeatureCollection
 let stages = [];                                  // Etappen-Features
 let hiddenStages = new Set(loadSaved('hiddenStages', []));
-let showStages = loadSaved('showStages', false);  // Tour überhaupt auf der Karte
+let showStages = loadSaved('showStages', true);   // Tour überhaupt auf der Karte
 let selected = null;                              // Nummer der gewählten Etappe
 
 const fmtKm = (m) => (m / 1000).toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
