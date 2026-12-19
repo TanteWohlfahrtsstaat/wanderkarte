@@ -16,7 +16,7 @@
     try { document.documentElement.dataset.design = new URLSearchParams(location.search).get('design') || JSON.parse(localStorage.getItem('design')) || 'expedition'; } catch (e) { document.documentElement.dataset.design = 'expedition'; }
   </script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=15">
+  <link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -34,6 +34,9 @@
     </button>
     <button id="btn-routes" class="ctl" aria-label="Wegnummern an den Wegen ein- oder ausblenden" aria-pressed="false" title="Wegnummern ein/aus">
       <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="10.8" y="2" width="2.4" height="21" rx="1"/><path d="M2.5 3.5h15.5l4 4.25-4 4.25H2.5z"/><text class="inv" x="10" y="10.6" text-anchor="middle" font-size="7.5" font-weight="800" font-family="sans-serif">12</text><path d="M20 14.5H7.5l-3.2 3 3.2 3H20z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+    </button>
+    <button id="btn-stages" class="ctl" aria-label="Etappen der Tour ein- oder ausblenden" title="Etappen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20.5 9 9l4 6 3-4 5 9.5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M15 2.5v7" stroke="currentColor" stroke-width="1.8"/><path d="M15.6 2.8h5l-1.4 1.8 1.4 1.8h-5z"/></svg>
     </button>
     <button id="btn-design" class="ctl" aria-label="Kartendesign wählen" title="Kartendesign">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 0 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.2-1-1.6-1-2.6 0-.9.7-1.5 1.7-1.5H17a4 4 0 0 0 4-4c0-4.6-4-8.2-9-8.2z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="7.5" cy="11" r="1.6"/><circle cx="10.5" cy="7" r="1.6"/><circle cx="15" cy="7.5" r="1.6"/></svg>
@@ -53,13 +56,25 @@
     <div id="designs-body"></div>
   </section>
 
+  <section id="stages" hidden>
+    <button id="stages-close" aria-label="Etappen schließen">×</button>
+    <div id="stages-body"></div>
+  </section>
+
+  <section id="profile" hidden aria-label="Höhenprofil">
+    <button id="profile-close" aria-label="Höhenprofil schließen">×</button>
+    <div id="profile-head"></div>
+    <div id="profile-chart"></div>
+  </section>
+
   <div id="scale" aria-label="Maßstab"></div>
 
   <div id="status" role="status" aria-live="polite"></div>
 
   <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/pmtiles.js"></script>
-  <script src="wanderstil.js?v=15"></script>
-  <script src="app.js?v=15"></script>
+  <script src="wanderstil.js?v=16"></script>
+  <script src="app.js?v=16"></script>
+  <script src="etappen.js?v=16"></script>
 </body>
 </html>
