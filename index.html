@@ -11,8 +11,12 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-180.png">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <script>
+    // Design-Stil sofort setzen, damit die Oberfläche nicht kurz im falschen Stil erscheint
+    try { document.documentElement.dataset.design = new URLSearchParams(location.search).get('design') || JSON.parse(localStorage.getItem('design')) || 'expedition'; } catch (e) { document.documentElement.dataset.design = 'expedition'; }
+  </script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
-  <link rel="stylesheet" href="style.css?v=13">
+  <link rel="stylesheet" href="style.css?v=14">
 </head>
 <body>
   <div id="map" aria-label="Karte"></div>
@@ -53,7 +57,7 @@
 
   <script src="vendor/maplibre-gl.js"></script>
   <script src="vendor/pmtiles.js"></script>
-  <script src="wanderstil.js?v=13"></script>
-  <script src="app.js?v=13"></script>
+  <script src="wanderstil.js?v=14"></script>
+  <script src="app.js?v=14"></script>
 </body>
 </html>

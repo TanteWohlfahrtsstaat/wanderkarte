@@ -22,6 +22,7 @@ const NOTO = { regular: ['Noto Sans Regular'], bold: ['Noto Sans Bold'], italic:
 const THEMES = {
   // ---- alte Expeditionskarte, Kupferstich auf Papier ----
   expedition: {
+    uiColor: '#4a2f17',
     name: 'Expedition',
     short: 'Alte Karte auf Papier, Sepia und Tinte',
     desc: 'Wie eine Karte aus dem Expeditionsarchiv: Papierstruktur, Sepia-Relief, Tinte statt Druckfarbe, Garamond-Schrift. Die SAC-Farben bleiben erhalten, nur als Tintentöne.',
@@ -51,6 +52,7 @@ const THEMES = {
 
   // ---- Nachtkarte mit leuchtenden Wegen ----
   nacht: {
+    uiColor: '#0e1316',
     name: 'Nachtwanderung',
     short: 'Dunkel, Wege leuchten in SAC-Farben',
     desc: 'Dunkle Karte für Dämmerung, Hüttenabend und Akku-Sparen: Gelände als feines Leuchtrelief, Wege glühen in ihren SAC-Farben. T6 erscheint hier weiß statt schwarz.',
@@ -77,6 +79,7 @@ const THEMES = {
 
   // ---- Höhenschichten wie gestapelter Karton ----
   schichten: {
+    uiColor: '#121412',
     name: 'Höhenschichten',
     short: 'Jede 250-m-Stufe eine eigene Farbe',
     desc: 'Plakativ wie ein Schichtmodell aus Karton: jede 250-Meter-Stufe hat eine eigene flächige Farbe, von Talgrün über Salbei und Stein bis Fliederweiß. Man sieht sofort, wie hoch man ist.',

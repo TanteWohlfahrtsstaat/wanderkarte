@@ -202,12 +202,21 @@ function buildDesigns() {
   html += '</ul>';
   $('designs-body').innerHTML = html;
 }
+// Oberfläche (Knöpfe, Schrift, Legende, Infofenster) folgt dem Kartendesign, siehe style.css
+function applyUiTheme() {
+  document.documentElement.dataset.design = design;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = THEMES[design].uiColor || '#1f4d3a';
+}
+applyUiTheme();
+
 function setDesign(id) {
   if (!THEMES[id] || id === design) return;
   design = id;
   save('design', id);
   restyling = true;
   map.setStyle(wanderStil(REGIONS[0], id), { diff: false });
+  applyUiTheme();
   buildDesigns();
   buildLegend();
   showStatus('Kartendesign: ' + THEMES[id].name);
@@ -228,8 +237,8 @@ function buildLegend() {
     <h2>Wege nach SAC-Skala</h2>
     <ul>${rows}
       <li><span class="sw" style="background:${VIA_FERRATA_COLOR}"></span>Klettersteig</li>
-      <li><span class="sw dash"></span>gestrichelt: Spur schlecht sichtbar</li>
-      <li><span class="sw track"></span>Fahrweg / Forstweg</li>
+      <li><span class="sw" style="background:repeating-linear-gradient(90deg, ${SAC[2].color} 0 4px, transparent 4px 9px)"></span>gestrichelt: Spur schlecht sichtbar</li>
+      <li><span class="sw" style="background:repeating-linear-gradient(90deg, ${currentTheme.track} 0 8px, transparent 8px 11px)"></span>Fahrweg / Forstweg</li>
     </ul>
     <p class="hint">Tippe auf einen Weg, eine Hütte oder einen Gipfel für Details.</p>`;
 }
