@@ -42,7 +42,8 @@ function viewFromHash() {
   const m = location.hash.match(/^#([\d.]+)\/([\d.-]+)\/([\d.-]+)$/);
   return m ? { zoom: +m[1], center: [+m[3], +m[2]] } : null;
 }
-const lastView = viewFromHash() || loadSaved('view', START);
+// Beim Start immer die Dolomiten zeigen (außer ein Link gibt eine Ansicht vor)
+const lastView = viewFromHash() || START;
 
 // Kartendesign: aus der Adresse (?design=…), sonst zuletzt gewählt, sonst Standard
 const designParam = new URLSearchParams(location.search).get('design');
@@ -105,10 +106,6 @@ map.on('styleimagemissing', (e) => {
   if (e.id.startsWith('ic-') || e.id.startsWith('pat-')) addWanderIcons(map);
 });
 
-map.on('moveend', () => {
-  const c = map.getCenter();
-  save('view', { center: [c.lng, c.lat], zoom: map.getZoom() });
-});
 
 // ---------- 3D-Ansicht (zuschaltbar) ----------
 let show3d = loadSaved('show3d', false);
@@ -348,9 +345,10 @@ function onPosition(pos) {
   position = { lng: longitude, lat: latitude, accuracy };
   meMarker.setLngLat([longitude, latitude]).addTo(map);
   drawAccuracy();
-  if (first) {
-    $('status').classList.remove('show');
-    map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 14) });
+  if (first) $('status').classList.remove('show');
+  // Zum Standort springen nur, wenn er über den Standort-Knopf angefordert wurde
+  if (first && follow) {
+    map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 15) });
   } else if (follow) {
     map.easeTo({ center: [longitude, latitude], duration: 500 });
   }
@@ -393,11 +391,10 @@ function circle([lng, lat], radiusM, steps = 48) {
 
 $('btn-locate').addEventListener('click', () => {
   startWatch();
-  if (position) {
-    follow = !follow;
-    $('btn-locate').classList.toggle('active', follow);
-    if (follow) map.flyTo({ center: [position.lng, position.lat], zoom: Math.max(map.getZoom(), 15) });
-  }
+  follow = !follow;
+  $('btn-locate').classList.toggle('active', follow);
+  // Ist der Standort schon bekannt, sofort hinfliegen, sonst sobald er da ist
+  if (follow && position) map.flyTo({ center: [position.lng, position.lat], zoom: Math.max(map.getZoom(), 15) });
 });
 
 // Wer die Karte selbst verschiebt, beendet das Mitfolgen.
