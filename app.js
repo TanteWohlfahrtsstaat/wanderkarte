@@ -1,8 +1,8 @@
 // Wanderkarte – Karte, eigener Standort, eigene Wanderkarte mit SAC-Skala.
 'use strict';
 
-// Startansicht: Dolomiten (Sella / Gröden)
-const START = { center: [11.80, 46.53], zoom: 11 };
+// Startansicht: die ganze Alta Via 1 (Pragser Wildsee bis Cortina), siehe etappen.js
+const START_BOUNDS = [[11.995, 46.503], [12.145, 46.703]];
 
 // Regionen mit eigener Wanderkarte. Dateien liegen im Ordner data/ (gebaut mit tools/build-region.sh).
 const REGIONS = [
@@ -42,8 +42,8 @@ function viewFromHash() {
   const m = location.hash.match(/^#([\d.]+)\/([\d.-]+)\/([\d.-]+)$/);
   return m ? { zoom: +m[1], center: [+m[3], +m[2]] } : null;
 }
-// Beim Start immer die Dolomiten zeigen (außer ein Link gibt eine Ansicht vor)
-const lastView = viewFromHash() || START;
+// Beim Start immer die Route zeigen (außer ein Link gibt eine Ansicht vor)
+const lastView = viewFromHash();
 
 // Kartendesign: aus der Adresse (?design=…), sonst zuletzt gewählt, sonst Standard
 const designParam = new URLSearchParams(location.search).get('design');
@@ -53,8 +53,8 @@ if (!THEMES[design]) design = DEFAULT_THEME;
 const map = new maplibregl.Map({
   container: 'map',
   style: wanderStil(REGIONS[0], design),
-  center: lastView.center,
-  zoom: lastView.zoom,
+  ...(lastView ? { center: lastView.center, zoom: lastView.zoom }
+    : { bounds: START_BOUNDS, fitBoundsOptions: { padding: { top: 70, bottom: 70, left: 30, right: 80 } } }),
   maxZoom: 18,
   maxPitch: 80,
   attributionControl: false
