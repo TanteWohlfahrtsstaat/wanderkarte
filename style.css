@@ -305,3 +305,79 @@ button.design small { display: block; font-size: 12.5px; line-height: 1.35; opac
 }
 /* Quellenangabe links unten, aufgeklappt nur so breit, dass der Maßstab frei bleibt */
 .maplibregl-ctrl-bottom-left .maplibregl-ctrl-attrib.maplibregl-compact-show { max-width: calc(50vw - 100px); }
+
+/* ---------- Etappen einer Tour ---------- */
+#stages {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(76px + env(safe-area-inset-right));
+  top: calc(12px + env(safe-area-inset-top));
+  max-width: 400px;
+  max-height: calc(100% - 90px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow: auto;
+  padding: 14px 14px 10px;
+  border-radius: var(--radius);
+  border: var(--border);
+  background: var(--bg);
+  box-shadow: var(--panel-shadow);
+  z-index: 4;
+}
+#stages[hidden], #profile[hidden] { display: none; }
+#stages h2 { font: 700 16px/1.2 var(--font-head); text-transform: var(--head-case); letter-spacing: var(--head-spacing); margin: 0; padding-right: 36px; }
+#stages .sub { margin: 2px 0 8px; font-size: 14px; opacity: .8; }
+#stages ul { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+#stages .hint { font-size: 12.5px; opacity: .75; margin: 10px 0 0; }
+#stages-close, #profile-close {
+  position: absolute; top: 4px; right: 6px;
+  width: 44px; height: 44px; border: 0; background: none;
+  font-size: 26px; color: inherit; cursor: pointer;
+}
+.tour-toggle { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
+.tour-toggle input { width: 18px; height: 18px; accent-color: var(--green); }
+li.stage { display: flex; gap: 4px; align-items: stretch; }
+li.stage .eye {
+  flex: none; width: 40px; border: 0; border-radius: 10px; background: var(--soft);
+  color: inherit; display: grid; place-items: center; cursor: pointer;
+}
+li.stage .eye svg { width: 22px; height: 22px; fill: currentColor; }
+li.stage .pick {
+  flex: 1; display: flex; gap: 10px; align-items: center; text-align: left; min-width: 0;
+  padding: 6px 8px; border: 2px solid transparent; border-radius: 10px;
+  background: var(--soft); color: inherit; font: inherit; cursor: pointer;
+}
+li.stage.active .pick { border-color: var(--green); }
+li.stage.off .pick { opacity: .45; }
+li.stage strong { display: block; font-size: 15px; font-family: var(--font-head); }
+li.stage small { display: block; font-size: 12.5px; line-height: 1.35; opacity: .85; }
+.nr {
+  flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center;
+  color: #fff; font: 700 14px/1 var(--font); box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgb(0 0 0 / .15);
+}
+
+/* Höhenprofil der gewählten Etappe */
+#profile {
+  position: fixed;
+  left: calc(12px + env(safe-area-inset-left));
+  right: calc(76px + env(safe-area-inset-right));
+  bottom: calc(40px + env(safe-area-inset-bottom));
+  max-width: 900px;
+  padding: 10px 12px 6px;
+  border-radius: var(--radius);
+  border: var(--border);
+  background: var(--bg);
+  box-shadow: var(--panel-shadow);
+  z-index: 4;
+}
+#profile-head { display: flex; gap: 10px; align-items: flex-start; padding-right: 36px; flex-wrap: wrap; }
+#profile-head > div { flex: 1; min-width: 180px; }
+#profile-head strong { font: 700 15px/1.25 var(--font-head); }
+#profile-head .via { font-size: 13px; opacity: .75; }
+#profile-head small { display: block; font-size: 13px; opacity: .85; }
+#profile-read { font: 600 13px/26px var(--font); font-variant-numeric: tabular-nums; white-space: nowrap; }
+#profile-chart { margin-top: 4px; touch-action: none; }
+#profile-chart svg { display: block; width: 100%; height: auto; cursor: crosshair; overflow: visible; }
+#profile-chart text { font: 11px var(--font); fill: currentColor; opacity: .7; }
+#profile-chart text.ml { font-size: 11px; font-weight: 700; opacity: .9; }
+#profile-chart .g { stroke: currentColor; stroke-opacity: .12; stroke-width: 1; vector-effect: non-scaling-stroke; }
+#profile-chart .m { stroke: currentColor; stroke-opacity: .5; stroke-dasharray: 3 3; vector-effect: non-scaling-stroke; }
+#profile-chart .cur { stroke: currentColor; stroke-width: 1.5; vector-effect: non-scaling-stroke; }

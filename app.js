@@ -230,7 +230,7 @@ $('designs-body').addEventListener('click', (e) => {
   const b = e.target.closest('button[data-design]');
   if (b) setDesign(b.dataset.design);
 });
-$('btn-design').addEventListener('click', () => { $('designs').hidden = !$('designs').hidden; $('legend').hidden = true; });
+$('btn-design').addEventListener('click', () => { $('designs').hidden = !$('designs').hidden; $('legend').hidden = true; $('stages').hidden = true; });
 $('designs-close').addEventListener('click', () => { $('designs').hidden = true; });
 buildDesigns();
 
@@ -248,7 +248,7 @@ function buildLegend() {
     <p class="hint">Tippe auf einen Weg, eine Hütte oder einen Gipfel für Details.</p>`;
 }
 buildLegend();
-$('btn-legend').addEventListener('click', () => { $('legend').hidden = !$('legend').hidden; $('designs').hidden = true; });
+$('btn-legend').addEventListener('click', () => { $('legend').hidden = !$('legend').hidden; $('designs').hidden = true; $('stages').hidden = true; });
 $('legend-close').addEventListener('click', () => { $('legend').hidden = true; });
 
 // ---------- Details beim Antippen ----------
@@ -322,6 +322,8 @@ if (matchMedia('(hover: hover) and (pointer: fine)').matches) {
 }
 
 map.on('click', (e) => {
+  // Antippen einer Etappe öffnet ihr Höhenprofil (etappen.js)
+  if (window.handleStageClick && window.handleStageClick(e)) { popup.remove(); return; }
   const pad = 12;
   const box = [[e.point.x - pad, e.point.y - pad], [e.point.x + pad, e.point.y + pad]];
   const order = ['pois', 'peaks', 'aerialway', 'via-ferrata', 'path', 'track'];
