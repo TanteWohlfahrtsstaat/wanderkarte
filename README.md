@@ -16,6 +16,7 @@ Live: https://tantewohlfahrtsstaat.github.io/wanderkarte/
 - `index.html`, `app.js`, `style.css`: die App (kein Build-Schritt)
 - `wanderstil.js`: Kartenstil der eigenen Wanderkarte
 - `data/`: Kartendateien je Region im PMTiles-Format
+- `data/touren/`: Touren mit Etappen, Ausweichhütten und Rundwegen (gebaut mit `tools/etappen.py`)
 - `tools/`: Bau der Kartendateien (`build-region.sh`, Planetiler-Schemata, Höhenkacheln)
 - `fonts/`: Schriften für Kartenbeschriftungen (eigene mit `tools/glyphs.py` aus TTF erzeugt)
 
