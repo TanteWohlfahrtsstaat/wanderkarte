@@ -5,7 +5,7 @@ Eine Web-App zum Navigieren beim Wandern, gebaut für das iPhone (Safari, auf de
 Live: https://tantewohlfahrtsstaat.github.io/wanderkarte/
 
 ## Stand
-- Meilenstein 1: Karte, eigener Standort, installierbare App
+- Meilenstein 1: Karte, installierbare App
 - Meilenstein 2: eigene Wanderkarte Dolomiten mit Wegen nach SAC-Skala (T1–T6), Klettersteigen,
   Wegspur-Sichtbarkeit, Höhenlinien, Schummerung, Hütten, Wasser, Liften und Haltestellen.
   Antippen zeigt Details. Zuschaltbar: Wegnummern der markierten Wanderrouten und 3D-Ansicht.
