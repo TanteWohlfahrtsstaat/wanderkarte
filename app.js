@@ -1,4 +1,4 @@
-// Wanderkarte – Karte, eigener Standort, eigene Wanderkarte mit SAC-Skala.
+// Wanderkarte – eigene Wanderkarte mit SAC-Skala.
 'use strict';
 
 // Startansicht: die Tour im Norden der Alta Via 1 mit allen Varianten, siehe etappen.js
@@ -173,9 +173,9 @@ $('btn-3d').addEventListener('click', () => {
   if (show3d) showStatus('3D: mit zwei Fingern schieben zum Neigen, drehen zum Drehen', 4000);
 });
 map.once('load', () => apply3d(false));
-// Nach einem Designwechsel: Gelände, Ebenen und Standortkreis wieder herstellen
+// Nach einem Designwechsel: Gelände und Ebenen wieder herstellen
 let restyling = false;
-map.on('style.load', () => { if (restyling) { restyling = false; applyTerrain(); applyRoutes(); drawAccuracy(); } });
+map.on('style.load', () => { if (restyling) { restyling = false; applyTerrain(); applyRoutes(); } });
 
 // ---------- Wegnummern der Wanderrouten (zuschaltbar) ----------
 let showRoutes = loadSaved('showRoutes', false);
@@ -332,99 +332,6 @@ map.on('click', (e) => {
   hits.sort((a, b) => order.indexOf(a.layer.id) - order.indexOf(b.layer.id));
   popup.setLngLat(e.lngLat).setHTML(describe(hits[0])).addTo(map);
 });
-
-// ---------- Standort ----------
-let position = null;     // letzte bekannte Position
-let follow = false;      // Karte folgt dem Standort
-let watchId = null;
-const dot = document.createElement('div');
-dot.className = 'me-dot';
-const meMarker = new maplibregl.Marker({ element: dot });
-
-function startWatch() {
-  if (!('geolocation' in navigator)) {
-    showStatus('Dieses Gerät kann keinen Standort liefern.', 5000);
-    return;
-  }
-  if (watchId !== null) return;
-  showStatus('Suche Standort …', 0);
-  watchId = navigator.geolocation.watchPosition(onPosition, onPositionError, {
-    enableHighAccuracy: true,
-    maximumAge: 5000,
-    timeout: 30000
-  });
-}
-
-function onPosition(pos) {
-  const first = position === null;
-  const { longitude, latitude, accuracy } = pos.coords;
-  position = { lng: longitude, lat: latitude, accuracy };
-  meMarker.setLngLat([longitude, latitude]).addTo(map);
-  drawAccuracy();
-  if (first) $('status').classList.remove('show');
-  // Zum Standort springen nur, wenn er über den Standort-Knopf angefordert wurde
-  if (first && follow) {
-    map.flyTo({ center: [longitude, latitude], zoom: Math.max(map.getZoom(), 15) });
-  } else if (follow) {
-    map.easeTo({ center: [longitude, latitude], duration: 500 });
-  }
-}
-
-function onPositionError(err) {
-  const texts = {
-    1: 'Standort nicht erlaubt. In Safari: aA-Symbol → Website-Einstellungen → Standort erlauben.',
-    2: 'Standort gerade nicht verfügbar.',
-    3: 'Standortsuche dauert zu lange, versuche es weiter …'
-  };
-  showStatus(texts[err.code] || 'Standortfehler.', 6000);
-  if (err.code === 1) {
-    navigator.geolocation.clearWatch(watchId);
-    watchId = null;
-  }
-}
-
-// Genauigkeitskreis als Kartenebene
-function drawAccuracy() {
-  if (!position || !map.isStyleLoaded()) return;
-  const data = circle([position.lng, position.lat], position.accuracy);
-  const src = map.getSource('accuracy');
-  if (src) { src.setData(data); return; }
-  map.addSource('accuracy', { type: 'geojson', data });
-  map.addLayer({ id: 'accuracy-fill', type: 'fill', source: 'accuracy', paint: { 'fill-color': '#1c6ef2', 'fill-opacity': 0.12 } });
-  map.addLayer({ id: 'accuracy-line', type: 'line', source: 'accuracy', paint: { 'line-color': '#1c6ef2', 'line-opacity': 0.4, 'line-width': 1 } });
-}
-
-function circle([lng, lat], radiusM, steps = 48) {
-  const coords = [];
-  const dLat = radiusM / 111320;
-  const dLng = radiusM / (111320 * Math.cos(lat * Math.PI / 180));
-  for (let i = 0; i <= steps; i++) {
-    const a = (i / steps) * 2 * Math.PI;
-    coords.push([lng + dLng * Math.cos(a), lat + dLat * Math.sin(a)]);
-  }
-  return { type: 'Feature', geometry: { type: 'Polygon', coordinates: [coords] }, properties: {} };
-}
-
-$('btn-locate').addEventListener('click', () => {
-  startWatch();
-  follow = !follow;
-  $('btn-locate').classList.toggle('active', follow);
-  // Ist der Standort schon bekannt, sofort hinfliegen, sonst sobald er da ist
-  if (follow && position) map.flyTo({ center: [position.lng, position.lat], zoom: Math.max(map.getZoom(), 15) });
-});
-
-// Wer die Karte selbst verschiebt, beendet das Mitfolgen.
-map.on('dragstart', () => {
-  if (follow) {
-    follow = false;
-    $('btn-locate').classList.remove('active');
-  }
-});
-
-// Safari fragt nach dem Standort erst nach einer Berührung zuverlässig,
-// deshalb starten wir beim ersten Antippen der Karte.
-map.once('click', startWatch);
-startWatch();
 
 // ---------- Offline-Grundlage ----------
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
