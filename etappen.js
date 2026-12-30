@@ -35,7 +35,7 @@ const loopLevel = () => (LOOPS.includes(choice.loop) ? choice.loop : 'leicht');
 function buildTour() {
   const def = tourDef();
   const places = def.orte.map((o, i) => o[hutIndex(def, i)]);
-  const ways = tourData.features.filter((f) => f.geometry.type === 'LineString' && !!f.properties.alt === !!def.alt);
+  const ways = tourData.features.filter((f) => f.geometry.type === 'LineString');
   stages = def.folge.slice(1).map((to, k) => {
     const from = def.folge[k];
     const f = ways.find(({ properties: p }) => p.start === places[from] && p.ziel === places[to] && (from !== to || p.rund === loopLevel()));
