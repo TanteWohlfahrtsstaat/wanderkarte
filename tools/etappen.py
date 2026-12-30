@@ -11,13 +11,11 @@ import argparse, heapq, json, math
 import numpy as np, osmium, rasterio
 
 # ---------- Touren ----------
-RELATION = 177743                  # OSM-Relation "Alta via n. 1 delle Dolomiti"
 BBOX = (11.80, 46.45, 12.25, 46.73)
 PUNKTE = {                         # Mittelpunkte aus OSM
     'Pragser Wildsee': (12.08463, 46.69884), 'Rif. Biella': (12.08458, 46.66565), 'Rif. Sennes': (12.05946, 46.65364),
     'Fodara Vedla': (12.06091, 46.63565), 'Pederü': (12.0404, 46.6389), 'Rif. Fanes': (12.01421, 46.6122),
     'Rif. Lavarella': (12.00701, 46.61124), 'Capanna Alpina': (11.98197, 46.56003), 'Cortina': (12.1373, 46.5383),
-    'Rif. Lagazuoi': (12.00813, 46.52774), 'Passo Falzarego': (12.0087, 46.5185), 'Rif. Scoiattoli': (12.04674, 46.50809),
     'Tadegajoch': (12.00727, 46.58451), 'Paromsee': (11.98602, 46.60002), 'Antonijoch': (11.99944, 46.62755),
     'Munt de Sennes': (12.04875, 46.65888), 'Sennesjoch': (12.03267, 46.67405), 'Seekofel': (12.07264, 46.67499),
     'Malga Ra Stua': (12.09884, 46.62572)}
@@ -42,23 +40,16 @@ RUND = {'Rif. Fanes': fanes, 'Rif. Lavarella': fanes,
         'Fodara Vedla': [('leicht', ['Munt de Sennes', 'Rif. Sennes'], None), ('mittel', ['Malga Ra Stua', 'Rif. Sennes'], None), ('fordernd', ['Seekofel'], SEIL)]}
 for h, rs in RUND.items():
     WEGE += [([h, *via, h], {'rund': stufe, **({'hinweis': hin} if hin else {})}) for stufe, via, hin in rs]
-# Bisheriger Plan: folgt der Tour-Relation
-ALT = [['Pragser Wildsee', 'Rif. Biella', 'Rif. Sennes'], ['Rif. Sennes', 'Pederü', 'Rif. Fanes'], ['Rif. Fanes', 'Rif. Lagazuoi'],
-       ['Rif. Lagazuoi', 'Passo Falzarego', 'Rif. Scoiattoli', 'Cortina']]
-WEGE += [(w, {'alt': True}) for w in ALT]
 
 # Aufbau der Touren. orte: Start, dann je Abend die Auswahl. Zweimal dieselbe Nr. = zwei Nächte (dazwischen Rundweg).
 TOUREN = [
     {'id': 'fanes', 'name': 'Zwei Nächte auf Fanes', 'orte': [['Pragser Wildsee'], NACHT_NORD, NACHT_FANES, ZIELE], 'folge': [0, 1, 2, 2, 3],
      'titel': [None, '1. Nacht', '2. und 3. Nacht', 'Ziel']},
     {'id': 'sennes', 'name': 'Zwei Nächte auf Sennes', 'orte': [['Pragser Wildsee'], NACHT_NORD, NACHT_FANES, ZIELE], 'folge': [0, 1, 1, 2, 3],
-     'titel': [None, '1. und 2. Nacht', '3. Nacht', 'Ziel']},
-    {'id': 'lagazuoi', 'name': 'Bisheriger Plan über Lagazuoi', 'orte': [['Pragser Wildsee'], ['Rif. Sennes'], ['Rif. Fanes'], ['Rif. Lagazuoi'], ['Cortina']],
-     'folge': [0, 1, 2, 3, 4], 'titel': [None] * 5, 'alt': True}]
+     'titel': [None, '1. und 2. Nacht', '3. Nacht', 'Ziel']}]
 
 WALK = {'path', 'footway', 'track', 'steps', 'service', 'unclassified', 'residential', 'tertiary', 'secondary',
         'living_street', 'pedestrian', 'bridleway', 'cycleway', 'road', 'primary'}
-PENALTY = {'path': 2.5, 'footway': 2.5, 'steps': 2.5, 'track': 3, 'bridleway': 3}   # Straßen: 5, Tour-Wege: 1 (nur bisheriger Plan)
 def faktor(w):                                     # leichte Wege bevorzugen: T3 sechsfach, schwerer oder Klettersteig 60-fach
     f = {'path': 1, 'footway': 1, 'steps': 1, 'track': 1.1, 'bridleway': 1.1}.get(w['hw'], 1.8)
     t = SAC.index(w['sac']) + 1 if w['sac'] in SAC else 0
@@ -70,10 +61,6 @@ def dist(a, b):
     return math.hypot(x, (b[1] - a[1]) * 110540)
 
 def lese_osm(files):
-    tour = set()
-    class Rel(osmium.SimpleHandler):
-        def relation(self, r):
-            if r.id == RELATION: tour.update(m.ref for m in r.members if m.type == 'w')
     ways = {}
     inb = lambda lon, lat: BBOX[0] <= lon <= BBOX[2] and BBOX[1] <= lat <= BBOX[3]
     class Ways(osmium.SimpleHandler):
@@ -86,32 +73,32 @@ def lese_osm(files):
             if any(inb(c[1], c[2]) for c in cs):
                 ways[w.id] = dict(hw=t.get('highway'), sac=t.get('sac_scale'), vf=t.get('via_ferrata_scale'), nodes=cs)
     for f in files:
-        Rel().apply_file(f); Ways().apply_file(f, locations=True, idx='flex_mem')
-    return tour, ways
+        Ways().apply_file(f, locations=True, idx='flex_mem')
+    return ways
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('pbf', nargs='+'); ap.add_argument('--dem', nargs='+', required=True); ap.add_argument('-o', required=True)
     a = ap.parse_args()
-    tour, ways = lese_osm(a.pbf)
+    ways = lese_osm(a.pbf)
     coord, adj = {}, {}
     for wid, w in ways.items():
         for (u, ux, uy), (v, vx, vy) in zip(w['nodes'], w['nodes'][1:]):
             coord[u], coord[v] = (ux, uy), (vx, vy)
             l = dist((ux, uy), (vx, vy))
             adj.setdefault(u, []).append((v, l, wid)); adj.setdefault(v, []).append((u, l, wid))
-    kosten = {'alt': {i: 1.0 if i in tour else PENALTY.get(w['hw'], 5) for i, w in ways.items()}, 'neu': {i: faktor(w) for i, w in ways.items()}}
+    kosten = {i: faktor(w) for i, w in ways.items()}
     snap = lambda p: min(coord, key=lambda k: dist(p, coord[k]))
 
-    def weg(a_, b_, alt):
-        f = kosten['alt' if alt else 'neu']; steil = 0 if alt else 4     # 1 Höhenmeter zählt wie 4 m Weg
+    def weg(a_, b_):
+        f = kosten; steil = 4                     # 1 Höhenmeter zählt wie 4 m Weg
         D, P, h = {a_: 0}, {}, [(0, a_)]
         while h:
             c, u = heapq.heappop(h)
             if u == b_: break
             if c > D[u]: continue
             for v, l, w in adj[u]:
-                k = l * f[w] + (steil * abs(hn(v) - hn(u)) if steil else 0)
+                k = l * f[w] + steil * abs(hn(v) - hn(u))
                 if c + k < D.get(v, 1e18): D[v] = c + k; P[v] = (u, w); heapq.heappush(h, (c + k, v))
         out, ws = [b_], []
         while out[-1] != a_: u, w = P[out[-1]]; out.append(u); ws.append(w)
@@ -135,7 +122,7 @@ def main():
     for wps, extra in WEGE:
         nodes, wl = [], []
         for p, q in zip(wps, wps[1:]):
-            n, w = weg(snap(PUNKTE[p]), snap(PUNKTE[q]), extra.get('alt')); nodes += n if not nodes else n[1:]; wl += w
+            n, w = weg(snap(PUNKTE[p]), snap(PUNKTE[q])); nodes += n if not nodes else n[1:]; wl += w
         cs = [coord[n] for n in nodes]
         pts = [cs[0]]                                  # alle ~25 m ein Punkt
         for p, q in zip(cs, cs[1:]):
