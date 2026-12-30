@@ -1,8 +1,8 @@
 // Wanderkarte – Karte, eigener Standort, eigene Wanderkarte mit SAC-Skala.
 'use strict';
 
-// Startansicht: die ganze Alta Via 1 (Pragser Wildsee bis Cortina), siehe etappen.js
-const START_BOUNDS = [[11.995, 46.503], [12.145, 46.703]];
+// Startansicht: die Tour im Norden der Alta Via 1 mit allen Varianten, siehe etappen.js
+const START_BOUNDS = [[11.975, 46.53], [12.145, 46.703]];
 
 // Regionen mit eigener Wanderkarte. Dateien liegen im Ordner data/ (gebaut mit tools/build-region.sh).
 const REGIONS = [

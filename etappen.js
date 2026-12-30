@@ -1,14 +1,17 @@
-// Etappen einer Mehrtagestour (zuerst: Alta Via 1, Pragser Wildsee bis Cortina).
+// Etappen einer Mehrtagestour (Alta Via 1, nördlicher Teil) mit Varianten: Tour, Hütte je Nacht und Rundweg sind wählbar.
 // Jede Etappe lässt sich ein- und ausblenden. Wer eine Etappe wählt (in der Liste oder auf der Karte),
 // sieht unten ihr Höhenprofil; Finger oder Maus auf dem Profil zeigt die Stelle auf der Karte.
 // Daten: data/touren/*.geojson, gebaut mit tools/etappen.py (Wege aus OSM, Höhen aus Copernicus DEM).
 'use strict';
 
-const TOUR = { file: 'data/touren/av1.geojson', title: 'Alta Via 1', sub: 'Pragser Wildsee → Cortina' };
+const TOUR = { file: 'data/touren/av1.geojson', title: 'Alta Via 1' };
 const STAGE_COLORS = ['#e8590c', '#0ca678', '#ae3ec9', '#d6336c', '#1098ad', '#f59f00'];
 const stageColor = (nr) => STAGE_COLORS[(nr - 1) % STAGE_COLORS.length];
 
-let tour = null;                                  // FeatureCollection
+let tourData = null;                              // Datei: alle Touren, Wege und Orte
+let tour = null;                                  // gewählte Tour als FeatureCollection für die Karte
+let choice = loadSaved('tourChoice', {});         // { tour, huts: { [Tour]: [Index je Ort] }, loop: Stufe }
+const LOOPS = ['leicht', 'mittel', 'fordernd'];
 let stages = [];                                  // Etappen-Features
 let hiddenStages = new Set(loadSaved('hiddenStages', []));
 let showStages = loadSaved('showStages', true);   // Tour überhaupt auf der Karte
@@ -22,6 +25,39 @@ function fmtTime(h) {
   return `${hh}:${String(mm).padStart(2, '0')} h`;
 }
 
+const sacText = (p) => p.sac ? p.sac + (p.t3 ? ` (${fmtKm(Math.max(p.t3, 100))} km ab T3)` : '') : '';
+const stageTitle = (p) => p.rund ? `Tagestour ${p.via[0]} ab ${p.start}` : `${p.start} → ${p.ziel}`;
+
+// ---------- Auswahl: Tour, Hütten, Rundweg ----------
+const tourDef = () => tourData.touren.find((t) => t.id === choice.tour) || tourData.touren[0];
+const hutIndex = (def, i) => (def.orte[i][choice.huts?.[def.id]?.[i]] ? choice.huts[def.id][i] : 0);
+const loopLevel = () => (LOOPS.includes(choice.loop) ? choice.loop : 'leicht');
+function buildTour() {
+  const def = tourDef();
+  const places = def.orte.map((o, i) => o[hutIndex(def, i)]);
+  const ways = tourData.features.filter((f) => f.geometry.type === 'LineString' && !!f.properties.alt === !!def.alt);
+  stages = def.folge.slice(1).map((to, k) => {
+    const from = def.folge[k];
+    const f = ways.find(({ properties: p }) => p.start === places[from] && p.ziel === places[to] && (from !== to || p.rund === loopLevel()));
+    return f && { ...f, properties: { ...f.properties, nr: k + 1 } };
+  }).filter(Boolean);
+  const names = new Set([...places, ...stages.flatMap((f) => f.properties.via)]);
+  const points = tourData.features.filter((f) => f.geometry.type === 'Point')
+    .filter((f) => names.has(f.properties.name) || def.orte.flat().includes(f.properties.name))
+    .map((f) => ({ ...f, properties: { ...f.properties, alternativ: !names.has(f.properties.name) } }));
+  tour = { type: 'FeatureCollection', features: [...stages, ...points] };
+}
+function changeChoice(patch, fit) {
+  choice = { ...choice, ...patch };
+  save('tourChoice', choice);
+  buildTour();
+  map.getSource('stages')?.setData(tour);
+  if (!showStages) { showStages = true; save('showStages', true); }
+  const sel = stages.find((f) => f.properties.nr === selected);
+  if (sel && !fit) { applyStages(); buildStageList(); drawProfile(sel); } else closeProfile();
+  if (fit) fitTour();
+}
+
 // ---------- Kartenebenen ----------
 function visibleFilter() {
   const shown = stages.map((f) => f.properties.nr).filter((n) => showStages && !hiddenStages.has(n));
@@ -33,15 +69,17 @@ function addStageLayers(fromStyleLoad) {
   map.addSource('stages', { type: 'geojson', data: tour });
   const lines = ['==', ['geometry-type'], 'LineString'];
   const color = ['match', ['get', 'nr'], ...STAGE_COLORS.slice(0, 4).flatMap((c, i) => [i + 1, c]), '#555'];
+  // Rundwege leicht versetzt, damit sie auf gemeinsamen Wegen neben der nächsten Etappe sichtbar bleiben
+  const offset = ['interpolate', ['linear'], ['zoom'], 9, ['case', ['has', 'rund'], 3, 0], 14, ['case', ['has', 'rund'], 6, 0]];
   // Weißer Rand, damit die Etappe auf jedem Kartendesign gut zu sehen ist
   map.addLayer({ id: 'stage-casing', type: 'line', source: 'stages', filter: ['all', lines, visibleFilter()],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': '#ffffff', 'line-opacity': 0.9,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 9, 5, 14, 10] } });
+      'line-width': ['interpolate', ['linear'], ['zoom'], 9, 5, 14, 10], 'line-offset': offset } });
   map.addLayer({ id: 'stage-line', type: 'line', source: 'stages', filter: ['all', lines, visibleFilter()],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': color, 'line-opacity': 0.9,
-      'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 6] } });
+      'line-width': ['interpolate', ['linear'], ['zoom'], 9, 3, 14, 6], 'line-offset': offset } });
   map.addLayer({ id: 'stage-sel', type: 'line', source: 'stages', filter: ['all', lines, ['==', ['get', 'nr'], -1]],
     layout: { 'line-join': 'round', 'line-cap': 'round' },
     paint: { 'line-color': color, 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 5, 14, 9] } });
@@ -54,9 +92,10 @@ function addStageLayers(fromStyleLoad) {
     paint: { 'text-color': '#ffffff', 'text-halo-color': color, 'text-halo-width': 3 } });
   map.addLayer({ id: 'stage-pt', type: 'circle', source: 'stages', filter: ['==', ['geometry-type'], 'Point'],
     layout: { visibility: showStages ? 'visible' : 'none' },
-    paint: { 'circle-radius': 5, 'circle-color': '#ffffff', 'circle-stroke-color': '#222', 'circle-stroke-width': 2 } });
+    paint: { 'circle-radius': 5, 'circle-color': ['case', ['get', 'alternativ'], '#d0d0d0', '#ffffff'],
+      'circle-stroke-color': ['case', ['get', 'alternativ'], '#777', '#222'], 'circle-stroke-width': 2 } });
   map.addLayer({ id: 'stage-pt-label', type: 'symbol', source: 'stages', filter: ['==', ['geometry-type'], 'Point'], minzoom: 11,
-    layout: { visibility: showStages ? 'visible' : 'none', 'text-field': ['get', 'name'],
+    layout: { visibility: showStages ? 'visible' : 'none', 'text-field': ['case', ['get', 'alternativ'], ['concat', ['get', 'name'], ' (Alternative)'], ['get', 'name']],
       'text-font': currentTheme.font?.bold || ['Noto Sans Bold'], 'text-size': 13,
       'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-optional': true },
     paint: { 'text-color': '#222', 'text-halo-color': '#fff', 'text-halo-width': 2 } });
@@ -90,7 +129,10 @@ function buildStageList() {
   const eye = (on) => on
     ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="3.2"/></svg>'
     : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z" fill="none" stroke="currentColor" stroke-width="2" opacity=".45"/><path d="M3 21 21 3" stroke="currentColor" stroke-width="2.2"/></svg>';
-  let html = `<h2>${esc(TOUR.title)}</h2><p class="sub">${esc(TOUR.sub)}</p>
+  const def = tourDef();
+  let html = `<h2>${esc(TOUR.title)}</h2>
+    <label class="tour-pick"><span>Tour</span><select id="tour-select">${tourData.touren.map((t) =>
+      `<option value="${t.id}"${t === def ? ' selected' : ''}>${esc(t.name)}</option>`).join('')}</select></label>
     <label class="tour-toggle"><input type="checkbox" id="stages-all" ${showStages ? 'checked' : ''}> Tour auf der Karte zeigen</label><ul>`;
   for (const f of stages) {
     const p = f.properties;
@@ -99,9 +141,23 @@ function buildStageList() {
       <button class="eye" data-eye="${p.nr}" aria-pressed="${on}" aria-label="Etappe ${p.nr} ${on ? 'ausblenden' : 'einblenden'}" title="${on ? 'ausblenden' : 'einblenden'}">${eye(on)}</button>
       <button class="pick" data-stage="${p.nr}" aria-label="Etappe ${p.nr} zeigen, mit Höhenprofil">
         <span class="nr" style="background:${stageColor(p.nr)}">${p.nr}</span>
-        <span class="dtext"><strong>${esc(p.start)} → ${esc(p.ziel)}</strong>
-        <small>${fmtKm(p.km * 1000)} km · ↑ ${fmtM(p.up)} m · ↓ ${fmtM(p.down)} m · ${fmtTime(p.time)}${p.sac ? ' · ' + p.sac : ''}</small></span>
+        <span class="dtext"><strong>${esc(stageTitle(p))}</strong>
+        <small>${fmtKm(p.km * 1000)} km · ↑ ${fmtM(p.up)} m · ↓ ${fmtM(p.down)} m · ${fmtTime(p.time)}${p.sac ? ' · ' + sacText(p) : ''}</small>
+        ${p.hinweis ? `<small class="warn">⚠ ${esc(p.hinweis)}</small>` : ''}</span>
       </button></li>`;
+    if (p.rund) {
+      html += `<li class="night"><label><span>Tagestour</span><select id="loop-select">${LOOPS.map((l) => {
+        const w = tourData.features.find((q) => q.properties.rund === l && q.properties.start === p.start).properties;
+        return `<option value="${l}"${l === p.rund ? ' selected' : ''}>${l}: ${esc(w.via[0])}, ${fmtTime(w.time)}</option>`;
+      }).join('')}</select></label></li>`;
+    }
+    // Nach der Ankunft die Hütte wählen (bei zwei Nächten nur einmal, nach der Anreise)
+    const k = def.folge[p.nr];
+    if (def.titel[k] && def.folge[p.nr - 1] !== k) {
+      const night = def.titel[k] !== 'Ziel';
+      html += `<li class="night"><label><span>${esc(def.titel[k])}</span><select data-hut="${k}">${def.orte[k].map((o, i) =>
+        `<option value="${i}"${i === hutIndex(def, k) ? ' selected' : ''}>${esc(o)}${night && i ? ' (Alternative)' : ''}</option>`).join('')}</select></label></li>`;
+    }
   }
   html += '</ul><p class="hint">Tippe eine Etappe an für ihr Höhenprofil. Gehzeit nach DAV-Formel, ohne Pausen.</p>';
   $('stages-body').innerHTML = html;
@@ -121,6 +177,19 @@ $('stages-body').addEventListener('click', (e) => {
   }
 });
 $('stages-body').addEventListener('change', (e) => {
+  if (e.target.id === 'tour-select') {
+    hiddenStages.clear(); save('hiddenStages', []);
+    changeChoice({ tour: e.target.value }, true);
+    return;
+  }
+  if (e.target.id === 'loop-select') { changeChoice({ loop: e.target.value }); return; }
+  if (e.target.dataset.hut) {
+    const def = tourDef();
+    const huts = def.orte.map((_, i) => hutIndex(def, i));
+    huts[+e.target.dataset.hut] = +e.target.value;
+    changeChoice({ huts: { ...choice.huts, [def.id]: huts } });
+    return;
+  }
   if (e.target.id !== 'stages-all') return;
   showStages = e.target.checked;
   save('showStages', showStages);
@@ -147,7 +216,8 @@ function mapPadding() {
   const narrow = innerWidth < 700;
   const listOpen = !$('stages').hidden;
   const bottom = !$('profile').hidden ? $('profile').offsetHeight + 110 : 70;
-  const top = narrow && listOpen ? $('stages').offsetHeight + 40 : 60;
+  // Verdeckt die Liste am iPhone fast alles, die Karte darunter so ausrichten, als wäre sie schon geschlossen
+  const top = narrow && listOpen && $('stages').offsetHeight < innerHeight * 0.5 ? $('stages').offsetHeight + 40 : 60;
   const left = !narrow && listOpen ? $('stages').offsetWidth + 40 : 40;
   // Bei kleinem Rest-Platz nicht mehr Rand verlangen, als die Karte hat
   const k = Math.min(1, (innerHeight - 80) / (top + bottom));
@@ -205,10 +275,10 @@ function drawProfile(f) {
   const prof = p.profil;                  // [[Meter ab Start, Höhe], …], gleich viele Punkte wie die Linie
   const coords = f.geometry.coordinates;
   const color = stageColor(p.nr);
-  const via = p.via?.length ? ` <span class="via">über ${p.via.map(esc).join(', ')}</span>` : '';
+  const via = p.via?.length && !(p.rund && p.via.length < 2) ? ` <span class="via">über ${p.via.map(esc).join(', ')}</span>` : '';
   $('profile-head').innerHTML = `<span class="nr" style="background:${color}">${p.nr}</span>
-    <div><strong>${esc(p.start)} → ${esc(p.ziel)}</strong>${via}
-    <small>${fmtKm(p.km * 1000)} km · ↑ ${fmtM(p.up)} m · ↓ ${fmtM(p.down)} m · ${fmtTime(p.time)}${p.sac ? ' · bis ' + p.sac : ''}</small></div>
+    <div><strong>${esc(stageTitle(p))}</strong>${via}
+    <small>${fmtKm(p.km * 1000)} km · ↑ ${fmtM(p.up)} m · ↓ ${fmtM(p.down)} m · ${fmtTime(p.time)}${p.sac ? ' · bis ' + sacText(p) : ''}${p.hinweis ? ' · ⚠ ' + esc(p.hinweis) : ''}</small></div>
     <output id="profile-read"></output>`;
   $('profile').hidden = false;
 
@@ -280,8 +350,8 @@ addEventListener('resize', () => {
 
 // ---------- Laden ----------
 fetch(TOUR.file).then((r) => r.json()).then((data) => {
-  tour = data;
-  stages = data.features.filter((f) => f.geometry.type === 'LineString').sort((a, b) => a.properties.nr - b.properties.nr);
+  tourData = data;
+  buildTour();
   buildStageList();
   addStageLayers();
 }).catch(() => showStatus('Etappen konnten nicht geladen werden.', 4000));
